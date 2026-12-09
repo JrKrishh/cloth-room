@@ -497,7 +497,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
   const warmed = [];
 
   let show = 0, showFrom = 0, showTo = 0, showT = 1, showDur = T.rise, rising = true;
-  let bounce = 0, idle = 0, count = 0, job = null, focusW = 0, focusD = 2.5;
+  let bounce = 0, idle = 0, count = 0, job = null, focusW = 0, focusD = 2.5, scale = 1;   // scale: the bag's, without its squash
   const pieces = [];   // { pivot, mesh, rt, mat }, oldest first
   const order = [];    // { name, price } of every piece put in, for the receipt
 
@@ -516,23 +516,25 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     camera.updateMatrixWorld();
     camQ.copy(camera.quaternion);
     // to the right of the garment on a wide screen; nearer the middle on a narrow (phone) one
-    const hw = -HELD.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+    const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), hw = -HELD.z * tanH * camera.aspect;
     const x = Math.min(HELD.x, Math.max(0, hw - 0.22));
-    pA.set(x, HELD.y - (1 - show) * DOWN, HELD.z);
+    // a portrait screen holds a smaller bag, raised clear of the page's controls along the bottom
+    const portrait = camera.aspect < 0.85, held = portrait ? 0.74 : 1;
+    pA.set(x, HELD.y + (portrait ? 0.3 : 0) - (1 - show) * DOWN, HELD.z);
     qa.copy(tilt);
-    lightP.set(x - 0.4, HELD.y + 0.8, HELD.z + 0.6);
-    let lit = 2.4 * show, sc = 1;
+    lightP.set(x - 0.4, HELD.y + 0.8 + (portrait ? 0.3 : 0), HELD.z + 0.6);   // the light rises with it,
+    let lit = (portrait ? 1.6 : 2.4) * show, sc = held;                     // softer: a phone has no shadows to temper the spot
     if (co) {
       if (co.narrow) pB.set(0.02, NARROW.y, WRAP.z).addScaledVector(AWAY, co.away);
       else pB.copy(WRAP).addScaledVector(AWAY, co.away).multiplyScalar(co.k);
       qb.copy(WRAP_Q);
       if (co.lean > 0) {                             // leaning in to write: the label up close, square to you
         pW.set(0, LABEL_Y, D / 2).multiplyScalar(co.sc).applyQuaternion(WRITE_Q);
-        pB.lerp(pW.negate().add(v.set(0, 0, -co.writeD)), co.lean);
+        pB.lerp(pW.negate().add(v.set(0, co.shiftNow * co.writeD * tanH, -co.writeD)), co.lean);   // (raised above a phone's keyboard)
         qb.slerp(WRITE_Q, co.lean);
       }
       pA.lerp(pB, co.blend);
-      sc = 1 + (co.sc - 1) * co.blend;
+      sc = held + (co.sc - held) * co.blend;
       qa.slerp(qb, co.blend);
       lightP.lerp(pB.copy(WRAP_LIGHT).multiplyScalar(co.k).lerp(WRITE_LIGHT, co.lean), co.blend);
       lit = (lit + (2.6 * (1 - 0.5 * co.lean) - lit) * co.blend) * (1 - co.away);
@@ -540,6 +542,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     group.position.copy(pA).applyMatrix4(camera.matrixWorld);
     group.quaternion.copy(camQ).multiply(qa);
     const b = Math.sin(bounce * 20) * bounce * 0.6;            // a little squash as a piece lands
+    scale = sc;
     group.scale.set(sc * (1 + 0.04 * b), sc * (1 - 0.05 * b), sc * (1 + 0.04 * b));
     group.visible = show > 0.001 || !!co;
     group.updateMatrixWorld();
@@ -561,7 +564,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
       const scl = narrow ? Math.min(1, (0.7 * 1.25 * tanH * camera.aspect) / 0.18) : 1;   // 70% of the width at its front
       // leaning in, the label takes over a third of the width (most of it on a portrait screen)
       const writeD = Math.min(1.05, Math.max(0.66, (LW * scl) / ((narrow ? 0.82 : 0.36) * 2 * tanH * camera.aspect)));
-      co = { t: 0, blend: 0, away: 0, dim: 0, lean: 0, k, sc: scl, narrow, writeD, sealY: 0, sealed: false, stuck: false,
+      co = { t: 0, blend: 0, away: 0, dim: 0, lean: 0, shift: 0, shiftNow: 0, k, sc: scl, narrow, writeD, sealY: 0, sealed: false, stuck: false,
         waiting: false, written: false, no: 1000 + Math.floor(Math.random() * 9000), rl: 0, resolve };
       Object.assign(lab, { no: co.no, values: LABEL_FIELDS.map(() => ''), active: -1, caret: 0, blink: true });
       redrawLabel();
@@ -630,6 +633,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     const t = co.t;
     co.blend = smooth(span(t, CO.present));
     co.lean = smooth(span(t, CO.lean)) * (1 - smooth(span(t, CO.back)));
+    co.shiftNow += (co.shift - co.shiftNow) * (1 - Math.exp(-dt * 8));
     co.away = easeIn(span(t, CO.away));
     co.dim = co.blend * (1 - smooth(span(t, CO.away)));
     shapeFlap(flaps[0], span(t, CO.left));
@@ -838,13 +842,13 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
         // a gentle arc: out of the fold, over the rim of the bag
         job.pivot.position.copy(job.p0).lerp(above, e).addScaledVector(up, 0.12 * Math.sin(Math.PI * u));
         job.pivot.quaternion.slerpQuaternions(job.q0, s.q, e);
-        job.pivot.scale.setScalar(1 + (job.fit - 1) * e);
+        job.pivot.scale.setScalar(1 + (job.fit * scale - 1) * e);   // (the bag may be held smaller)
         if (u >= 1) { job.phase = 'drop'; job.t = 0; }
       } else {
         const u = clamp01(job.t / T.drop);
         job.pivot.position.copy(above).lerp(s.p, easeIn(u));
         job.pivot.quaternion.copy(s.q);
-        job.pivot.scale.set(job.fit, job.fit, job.fit * 0.5);   // pressed a little as it goes in
+        job.pivot.scale.set(job.fit * scale, job.fit * scale, job.fit * scale * 0.5);   // pressed a little as it goes in
         target = group;
         if (u >= 1) { land(); return; }
       }
@@ -869,6 +873,8 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     writeLabel,
     labelDone,
     labelLines,
+    // lift the label while writing (screen heights from the middle, + up): a phone's keyboard covers the bottom
+    labelShift(y) { if (co) co.shift = y; },
     // how far the room's lights are down for the wrap (0 to 1)
     get dim() { return co ? co.dim : 0; },
     get count() { return count; },

@@ -48,9 +48,9 @@ const POST = /* glsl */ `
     if (rad > 0.0004) {
       vec3 acc = col * 0.5;
       float wsum = 0.5;
-      for (int i = 0; i < 16; i++) {
+      for (int i = 0; i < DOF_SAMPLES; i++) {
         float fi = float(i) + 0.5;
-        float r = sqrt(fi / 16.0);
+        float r = sqrt(fi / float(DOF_SAMPLES));
         float th = fi * 2.3999632;
         vec2 uv2 = vUv + vec2(cos(th), sin(th)) * r * rad * asp;
         float z2 = lin(texture2D(tDepth, uv2).r);
@@ -107,7 +107,7 @@ export function mountRack(el, opts = {}) {
   if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   const canvas = renderer.domElement;
-  Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', cursor: 'grab' });
+  Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', cursor: 'grab', touchAction: 'none' });   // touches are ours (swipe, flick)
   el.appendChild(canvas);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
@@ -465,6 +465,7 @@ export function mountRack(el, opts = {}) {
     },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: POST,
+    defines: { DOF_SAMPLES: COARSE ? 8 : 16 },   // a phone gets half the blur taps
   });
   const postScene = new THREE.Scene();
   postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
@@ -593,7 +594,7 @@ export function mountRack(el, opts = {}) {
         if (g.lift > 0) { g.lift = g.lift > 0.0005 ? g.lift * Math.exp(-dt * 6.5) : 0; it.hanger.position.y = g.lift; }
         const r = Math.abs(it.k - c);
         if (r === 0 || g.lift > 0 || (grab && grab.it === it) || (gustItem === it && gust.s > 0.01)) fine.push(it);
-        else if (r <= 1) side.push(it);       // two places out they sit in the dark, behind the depth of field
+        else if (r <= 1 && !COARSE) side.push(it);   // (a phone's narrow view hardly shows them: only the focus moves there)
       }
     }
     const c0 = performance.now();
@@ -735,6 +736,7 @@ export function mountRack(el, opts = {}) {
     labelLines() { return bag.labelLines(renderer.domElement.getBoundingClientRect()); },
     writeLabel(lines, active, caret) { bag.writeLabel(lines, active, caret); },
     labelDone() { bag.labelDone(); },
+    labelShift(y) { bag.labelShift(y); },        // lift the label while writing (a phone's keyboard)
   };
   el.rack = api;
   return api;

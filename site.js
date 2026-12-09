@@ -55,10 +55,33 @@ const CSS = `
   .cr-label .hint { opacity: .8; }
   .cr-label .done { background: #1d2a56; border-color: #1d2a56; color: #f7f3ec; }
   @media (max-width: 760px) {
-    .cr-cats { left: 22px; right: 22px; gap: 22px; justify-content: flex-start; }
-    .cr-hero { left: 22px; bottom: 150px; } .cr-hero h1 { font-size: 40px; }
-    .cr-tag { right: 22px; left: 22px; bottom: 28px; } .cr-nav { right: 22px; }
+    /* categories: a strip that scrolls sideways, fading at its edges, tall enough for a thumb */
+    .cr-cats { left: 0; right: 0; padding: 0 22px; gap: 22px; justify-content: flex-start;
+               -webkit-mask-image: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+               mask-image: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent); }
+    .cr-cats button { padding: 12px 0; }
+    /* the line sits under the categories until they start browsing */
+    .cr-hero { left: 22px; right: 22px; top: calc(var(--cr-top) + 52px); bottom: auto; }
+    .cr-hero h1 { font-size: 30px; margin-top: 8px; }
+    body.cr-played .cr-hero { opacity: 0; }
+    /* the piece and its buttons: a bar along the bottom, over a dark fade */
+    .cr-tag { left: 0; right: 0; bottom: 0; text-align: left; display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: baseline;
+              padding: 64px 22px calc(20px + env(safe-area-inset-bottom));
+              background: linear-gradient(to top, rgba(14,12,10,.94), rgba(14,12,10,.85) 55%, rgba(14,12,10,0)); }
+    .cr-tag [data-f=fabric] { grid-column: 1 / -1; }
+    .cr-tag .name { font-size: 26px; margin: 6px 0 14px; }
+    .cr-tag .price { font-size: 22px; margin: 0; }
+    .cr-tag .cr-btn { padding: 14px 20px; font-size: 15px; }
+    .cr-tag .cr-btn + .cr-btn { margin-left: 0; }
+    .cr-tag:has([data-f=checkout][hidden]) [data-f=add] { grid-column: 1 / -1; }
+    /* previous, count, next: one row just above it (and a swipe does the same) */
+    .cr-nav { top: auto; right: 50%; transform: translateX(50%); bottom: calc(176px + env(safe-area-inset-bottom)); grid-auto-flow: column; align-items: center; gap: 14px; }
+    .cr-nav [data-f=prev] { order: 1; } .cr-nav .cr-count { order: 2; } .cr-nav [data-f=next] { order: 3; }
+    .cr-nav .cr-btn { width: 44px; height: 44px; padding: 0; background: rgba(14,12,10,.35); }
+    body.cr-adding .cr-nav { opacity: 0; pointer-events: none; }   /* the bag is up where the row is */
   }
+  @media (max-height: 520px) { .cr-hero { display: none; } }   /* a phone on its side: no room for the line */
+  body.cr-kb .cr-label .hint { display: none; }                 /* the keyboard is up: they are writing already */
 `;
 
 const HTML = `
@@ -136,11 +159,13 @@ async function mount(el) {
       cats.replaceChildren(...rack.categories.map((c) => {
         const b = document.createElement('button');
         b.textContent = c.name; b.dataset.id = c.id;
-        b.onclick = () => rack.setCategory(c.id);
+        b.onclick = () => { rack.setCategory(c.id); played(); };
         return b;
       }));
     }
     for (const b of cats.children) b.classList.toggle('on', b.dataset.id === rack.category);
+    const on = cats.querySelector('.on');                // keep it in view on a narrow strip
+    if (on && cats.scrollWidth > cats.clientWidth) cats.scrollTo({ left: on.offsetLeft - (cats.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
   }
   function showFocus() {
     const p = rack.products[rack.focus];
@@ -150,21 +175,38 @@ async function mount(el) {
     $('price').textContent = `$${p.price}`;
     $('count').textContent = `${rack.order.indexOf(rack.focus) + 1} / ${rack.order.length}`;
   }
+  const played = () => document.body.classList.add('cr-played');   // they are browsing: a phone drops the headline
   const move = (d) => {
     const i = rack.order.indexOf(rack.focus) + d;
-    if (rack.category && i >= 0 && i < rack.order.length) rack.setFocus(i);
+    if (rack.category && i >= 0 && i < rack.order.length) { rack.setFocus(i); played(); }
   };
+  // a sideways swipe on the rail moves along it (a tap on a garment still blows on it)
+  const scene = el.querySelector('.cr-scene');
+  let swipe = null;
+  scene.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') swipe = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  scene.addEventListener('pointercancel', () => { swipe = null; });
+  scene.addEventListener('pointerup', (e) => {
+    if (!swipe) return;
+    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, fast = performance.now() - swipe.t < 700;
+    swipe = null;
+    if (fast && Math.abs(dx) > 40 && Math.abs(dx) > 1.4 * Math.abs(dy)) move(dx < 0 ? 1 : -1);
+  });
   el.addEventListener('rackcategory', markCategory);
   el.addEventListener('rackfocus', showFocus);
   if (rack.category) { markCategory(); showFocus(); }
 
   $('add').onclick = async () => {
     $('add').disabled = true;
+    played();
     const id = rack.focus;
+    document.body.classList.add('cr-adding');
     try {
       const ok = await rack.addToBag();
       if (ok && SQS) await addToCart(id).catch((e) => console.warn('cloth room: not added to the cart', e));
-    } finally { $('add').disabled = false; }
+    } finally {
+      $('add').disabled = false;
+      setTimeout(() => { if (!$('add').disabled) document.body.classList.remove('cr-adding'); }, 1700);   // the bag goes down
+    }
   };
   el.addEventListener('rackbag', (e) => { $('checkout').hidden = !e.detail.count; });
 
@@ -197,15 +239,31 @@ async function mount(el) {
     const missing = ins.find((i) => i.name !== 'pin' && !i.value.trim());
     if (missing) { $('labHint').textContent = `Add your ${missing.getAttribute('aria-label').toLowerCase()}`; missing.focus(); return; }
     form.hidden = true;
-    removeEventListener('resize', placeLabel);
+    document.body.classList.remove('cr-kb');
     rack.labelDone();
   });
+  // while it is written on, the inputs follow the label every frame (it glides, the window may change),
+  // and on a phone the label rises into the part of the screen the keyboard leaves free
+  const vv = window.visualViewport;
+  function keyboard() {
+    if (!vv || form.hidden) return;
+    const covered = innerHeight - (vv.height + vv.offsetTop);
+    document.body.classList.toggle('cr-kb', covered > 80);
+    const middle = vv.offsetTop + (vv.height - 64) / 2;    // room for the button under the label
+    rack.labelShift(covered > 80 ? 1 - (2 * middle) / innerHeight : 0);
+  }
+  if (vv) { vv.addEventListener('resize', keyboard); vv.addEventListener('scroll', keyboard); }
+  function follow() {
+    if (form.hidden) return;
+    placeLabel();
+    requestAnimationFrame(follow);
+  }
   el.addEventListener('racklabel', () => {
     for (const i of ins) i.value = '';
     $('labHint').textContent = HINT;
     form.hidden = false;
-    placeLabel();
-    addEventListener('resize', placeLabel);
+    follow();
+    keyboard();
     ins[0].focus();
     writeLabel();
   });
