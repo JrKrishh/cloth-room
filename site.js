@@ -17,6 +17,8 @@ const SHOP = (root && root.dataset.shop) || '/shop';
 
 const CSS = `
   body.cr-on { overflow: hidden; background: #0e0c0a; }
+  body.sqs-edit-mode-active .cr { display: none !important; }   /* the editor is editing the page: out of the way */
+  body.cr-on.sqs-edit-mode-active { overflow: visible; background: none; }
   .cr { --cr-top: 90px; color: #efe7da; font: 400 16px/1.6 Manrope, sans-serif; }
   .cr-scene { position: fixed; inset: 0; z-index: 0; background: #0e0c0a; }
   .cr .mono { font: 500 11px/1.5 "IBM Plex Mono", monospace; letter-spacing: .18em; text-transform: uppercase; }
@@ -40,8 +42,8 @@ const CSS = `
   .cr-hero, .cr-tag, .cr-nav, .cr-cats { transition: opacity .6s ease; }
   body.cr-wrapping .cr-hero, body.cr-wrapping .cr-tag, body.cr-wrapping .cr-nav, body.cr-wrapping .cr-cats { opacity: 0; pointer-events: none; }
   body.cr-wrapping #header, body.cr-wrapping header.header { opacity: 0; pointer-events: none; transition: opacity .6s ease; }
-  body.cr-on #header, body.cr-on #header a { color: #efe7da !important; }   /* the site's header, light over the dark room */
-  body.cr-on #header svg { stroke: #efe7da !important; }
+  body.cr-on:not(.sqs-edit-mode-active) #header, body.cr-on:not(.sqs-edit-mode-active) #header a { color: #efe7da !important; }   /* light over the dark room */
+  body.cr-on:not(.sqs-edit-mode-active) #header svg { stroke: #efe7da !important; }
   .cr-thanks { position: fixed; inset: 0; z-index: 3; display: grid; place-content: center; text-align: center; pointer-events: none; padding: 0 24px;
                background: radial-gradient(closest-side, rgba(14,12,10,.55), rgba(14,12,10,0)); opacity: 0; transition: opacity .6s ease; }
   .cr-thanks.on { opacity: 1; }
@@ -225,7 +227,6 @@ async function mount(el) {
   });
 }
 
-// Not inside the editor's preview frame, where it would cover the editing tools, unless this browser
-// asks for it (localStorage['cloth-room-preview'] = '1'): handy for checking the page in the editor.
-const preview = (() => { try { return localStorage.getItem('cloth-room-preview') === '1'; } catch { return false; } })();
-if (root && (window.top === window.self || preview)) mount(root);
+// (also in the editor's preview, so the page can be checked there; it steps aside while a page is
+// being edited: see the sqs-edit-mode-active rules)
+if (root) mount(root);
