@@ -1,10 +1,17 @@
 // Cloth Room on Squarespace: the night rack, its controls and the gift-wrap checkout, mounted into
-// <div id="cloth-room" data-category="dresses"></div> (a Code Block) by the site's header injection:
+// <div id="cloth-room" data-category="dresses"></div> (a Code Block), or into a div of its own on a page
+// whose header injection has <meta name="cloth-room" content="dresses">. The site's header injection:
 //   <script type="module" src="https://jrkrishh.github.io/cloth-room/site.js"></script>
 // On Squarespace, Add to bag also puts the product in the store's cart (each product's page is
 // /shop/p/<catalog id>), and after the wrap and the label, Checkout opens Squarespace's own checkout,
 // where the shopper gives their address, phone and payment.
-const root = document.getElementById('cloth-room');
+let root = document.getElementById('cloth-room');
+const marker = document.querySelector('meta[name="cloth-room"]');
+if (!root && marker) {
+  root = Object.assign(document.createElement('div'), { id: 'cloth-room' });
+  root.dataset.category = marker.content || 'dresses';
+  document.body.append(root);
+}
 const SQS = !!(window.Static && window.Static.SQUARESPACE_CONTEXT);
 const SHOP = (root && root.dataset.shop) || '/shop';
 
