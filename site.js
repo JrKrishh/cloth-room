@@ -67,7 +67,7 @@ const HTML = `
   <div class="cr-hero"><div class="mono">New on the rail · Winter 26</div><h1>See how it moves before you buy it.</h1></div>
   <div class="cr-tag"><div class="mono" data-f="fabric"></div><div class="name" data-f="name"></div><span class="price" data-f="price"></span><button class="cr-btn solid" data-f="add">Add to bag</button><button class="cr-btn" data-f="checkout" hidden>Checkout</button></div>
   <div class="cr-nav"><button class="cr-btn" data-f="prev" aria-label="Previous">←</button><button class="cr-btn" data-f="next" aria-label="Next">→</button><div class="mono cr-count" data-f="count"></div></div>
-  <div class="cr-thanks" aria-live="polite"><div class="t1"><span data-f="thanksT">Wrapped</span><span class="dot">.</span></div><div class="mono">Next: delivery and payment</div></div>
+  <div class="cr-thanks" aria-live="polite"><div class="t1"><span data-f="thanksT">Wrapped</span><span class="dot">.</span></div><div class="mono">Next: confirm and pay</div></div>
   <form class="cr-label" data-f="labelUI" hidden autocomplete="on">
     <div class="mono hint" data-f="labHint"></div>
     <input class="lab-in" name="name" autocomplete="name" maxlength="40" enterkeyhint="next" aria-label="Name">
