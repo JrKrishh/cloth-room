@@ -58,7 +58,7 @@ const CSS = `
 `;
 
 const HTML = `
-  <div class="cr-scene" data-rack></div>
+  <div class="cr-scene"></div>
   <nav class="mono cr-cats" aria-label="Categories"></nav>
   <div class="cr-hero"><div class="mono">New on the rail · Winter 26</div><h1>See how it moves before you buy it.</h1></div>
   <div class="cr-tag"><div class="mono" data-f="fabric"></div><div class="name" data-f="name"></div><span class="price" data-f="price"></span><button class="cr-btn solid" data-f="add">Add to bag</button><button class="cr-btn" data-f="checkout" hidden>Checkout</button></div>
@@ -102,17 +102,15 @@ async function mount(el) {
   document.head.append(fonts, Object.assign(document.createElement('style'), { textContent: CSS }));
   el.classList.add('cr');
   el.innerHTML = HTML;
-  el.querySelector('.cr-scene').dataset.category = el.dataset.category || 'dresses';
-  if (el.dataset.product) el.querySelector('.cr-scene').dataset.product = el.dataset.product;
   document.body.classList.add('cr-on');
   const head = document.querySelector('#header, header.header');
   if (head) el.style.setProperty('--cr-top', `${head.getBoundingClientRect().height + 12}px`);
   const $ = (f) => el.querySelector(`[data-f="${f}"]`);
   const cats = el.querySelector('.cr-cats');
 
-  await import('./rack.js');                        // mounts every [data-rack] it finds
-  const rack = el.querySelector('.cr-scene').rack;
-  if (!rack) return;
+  const { mountRack } = await import('./rack.js');
+  const rack = mountRack(el.querySelector('.cr-scene'), { category: el.dataset.category || 'dresses', product: el.dataset.product });
+  window.rack = rack;
 
   function markCategory() {
     if (!cats.children.length) {
@@ -215,4 +213,7 @@ async function mount(el) {
   });
 }
 
-if (root && window.top === window.self) mount(root);   // not inside the editor's preview frame
+// Not inside the editor's preview frame, where it would cover the editing tools, unless this browser
+// asks for it (localStorage['cloth-room-preview'] = '1'): handy for checking the page in the editor.
+const preview = (() => { try { return localStorage.getItem('cloth-room-preview') === '1'; } catch { return false; } })();
+if (root && (window.top === window.self || preview)) mount(root);
