@@ -13,6 +13,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
 export const RAIL_Y = 1.2;
 export const TOP_Y = RAIL_Y - 0.17;   // the garment's top edge sits here, on the hanger
+const SLIP = 0.008;                   // how far the back panel may slide, in its plane, from behind the front (m)
 
 // ----------------------------------------------------------------- fabrics ---
 // bias/bend: shear and bending stiffness; gravity, aero (how much the air moves it) and damping
@@ -86,6 +87,46 @@ function clipPoints(outline) {
   return [lo + 0.15 * w, hi - 0.15 * w];
 }
 
+// Where a clip hanger grips the garment, one clip each side, on the edge that holds it: the waistband
+// of trousers and skirts (clipX), the shoulders of tops and dresses, the tops of straps. [x, y] each,
+// y the held edge's height there (0 is the garment's top).
+function clipPlaces(outline, hold, clipX) {
+  const kind = hold === 'clips' ? 'waist' : 'shoulder';
+  const segs = [];
+  outline.forEach((p, i) => {
+    if (p[2] !== kind) return;
+    const q = outline[(i + 1) % outline.length];
+    segs.push([p[0], p[1], q[0], q[1]]);
+  });
+  if (!segs.length) return [[-0.15, 0], [0.15, 0]];
+  const yAt = (x) => {                       // the highest held edge over x (or the nearest, if none is)
+    let over = -Infinity, near = 0, bd = Infinity;
+    for (const [ax, ay, bx, by] of segs) {
+      const t = bx === ax ? 0 : Math.max(0, Math.min(1, (x - ax) / (bx - ax)));
+      const d = Math.abs(ax + (bx - ax) * t - x), y = ay + (by - ay) * t;
+      if (d < 1e-6) over = Math.max(over, y);
+      if (d < bd) { bd = d; near = y; }
+    }
+    return over > -Infinity ? over : near;
+  };
+  if (hold === 'clips') return clipX.map((x) => [x, yAt(x)]);
+  const side = (s) => {                      // the middle of the held stretch on one side
+    let lo = Infinity, hi = -Infinity;
+    for (const [ax, , bx] of segs) {
+      for (const x of [ax, bx]) if (x * s > 0.005) { lo = Math.min(lo, Math.abs(x)); hi = Math.max(hi, Math.abs(x)); }
+    }
+    if (!(hi >= lo)) return null;
+    if (hold === 'shoulders') hi = Math.max(lo, Math.min(hi, 0.205));   // as far out as HOLD.shoulders holds
+    const x = (s * (lo + hi)) / 2;
+    return [x, yAt(x)];
+  };
+  let L = side(-1), R = side(1);
+  if (!L && !R) return [[-0.15, 0], [0.15, 0]];
+  L = L || [-R[0], R[1]];
+  R = R || [-L[0], L[1]];
+  return [L, R];
+}
+
 // --------------------------------------------------------------- products ---
 // The drawn garments of the single-rail stage (mountGarments). The rack hangs the catalog instead.
 export const PRODUCTS = {
@@ -153,15 +194,14 @@ async function loadTexture(url) {
   }
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  t.wrapS = THREE.RepeatWrapping;   // as the mirrored back's, so both share one upload
+  t.wrapS = THREE.RepeatWrapping;   // (a back photo is drawn flipped, with a repeat of -1)
   return t;
 }
 
 const metas = new Map();   // photo -> its asset description (small, kept)
 
 // One garment's outline and textures, loaded fresh for each garment on the rail (each owns and
-// disposes its textures). An asset without a back photo shows its front mirrored on the back
-// panel: a clone of the front texture, so no second download and no second upload.
+// disposes its textures). An asset without a back photo shows its front on the back panel too.
 export async function loadGarment(photo) {
   if (!metas.has(photo)) {
     metas.set(photo, getJSON(new URL(`${photo}.json`, GARMENTS)).catch((e) => { metas.delete(photo); throw e; }));
@@ -176,11 +216,10 @@ export async function loadGarment(photo) {
   }
   const front = got[0].value;
   let back = got[1] && got[1].value;
-  if (!back) {
-    back = front.clone();   // before the first upload: cloning marks the shared image for upload
-    back.repeat.x = -1;
-    back.offset.x = 1;
-  }
+  // both panels are cut to one outline, so the back takes its picture the same way round as the
+  // front: mirrored, its edge never lay on the front's, and slivers of it showed along the seams
+  if (back) { back.repeat.x = -1; back.offset.x = 1; }   // (a back photo is stored as seen from behind)
+  else back = front;
   return { meta, front, back };
 }
 
@@ -236,7 +275,9 @@ export class Garment {
         const x = minX + c * h, y = maxY - r * h;
         const ins = inside(poly, x, y);
         const ne = nearestEdge(poly, x, y);
-        if (!ins && ne.d > 0.6 * h) continue;
+        // (kept to 0.7 h outside and snapped from 0.3 h inside: together a whole grid step, so no cell
+        // along the edge is left half covered; at 0.6 the mesh showed centimetre teeth along hems)
+        if (!ins && ne.d > 0.7 * h) continue;
         const onEdge = !ins || ne.d < 0.3 * h;
         vid[r * cols + c] = P.length;
         P.push({ x: onEdge ? ne.x : x, y: onEdge ? ne.y : y, edge: onEdge ? types[ne.e] : null });
@@ -282,9 +323,12 @@ export class Garment {
       pos.push(p.x, p.y, -gap / 2);
     });
     const n = (this.n = from.length);
+    // where the photo lies on the pattern: the outline's own box, or the texture's (it has a clear
+    // border, and the outline runs a little outside the photo's edge, so that edge is the silhouette)
+    const [tx, ty, tw, th] = product.tex || [minX, minY, this.box.w, this.box.h];
     for (let i = 0; i < n; i++) {
       const p = P[from[i]];
-      uv.push((p.x - minX) / this.box.w, (p.y - minY) / this.box.h);
+      uv.push((p.x - tx) / tw, (p.y - ty) / th);
     }
     this.flat = Float32Array.from(pos);   // the pattern laid flat (rest shape), top at y = 0
     this.uv = Float32Array.from(uv);
@@ -295,6 +339,33 @@ export class Garment {
     for (let k = 0; k < tris.length; k += 3) back.push(B[tris[k]], B[tris[k + 2]], B[tris[k + 1]]);
     this.index = front.concat(back);
     this.frontCount = front.length;
+    // as drawn, a seam point is two vertices, one for each panel, so each side keeps its own normal
+    // there (one normal for both was the mean of a front and a back face: it pointed sideways, and
+    // the cloth beside every seam caught the light as a pale broken line). twin: the particle each
+    // extra vertex follows
+    const twin = [], D = B.slice();
+    P.forEach((p, v) => { if (shared(p)) { D[v] = n + twin.length; twin.push(F[v]); } });
+    const drawn = front.slice();
+    for (let k = 0; k < tris.length; k += 3) drawn.push(D[tris[k]], D[tris[k + 2]], D[tris[k + 1]]);
+    for (const i of twin) uv.push(uv[i * 2], uv[i * 2 + 1]);
+    this.twin = Int32Array.from(twin);
+    this.drawIndex = drawn;
+    this.drawUv = Float32Array.from(uv);
+    // ...and a border point is shaded as the cloth beside it (rim: [vertex, the inner vertex whose normal
+    // it takes] pairs). Its own normal comes from the one or two odd triangles the outline leaves it and
+    // swings from point to point: a lamp from the side drew a zigzag down every sleeve and seam.
+    const inner = [], rim = [];
+    P.forEach((p, v) => { if (!p.edge) inner.push(v); });
+    P.forEach((p, v) => {
+      if (!p.edge) return;
+      let best = -1, bd = (2.5 * h) ** 2;         // (a strap has no inside: it keeps its own)
+      for (const u of inner) {
+        const d = (P[u].x - p.x) ** 2 + (P[u].y - p.y) ** 2;
+        if (d < bd) { bd = d; best = u; }
+      }
+      if (best >= 0) rim.push(F[v], F[best], D[v], B[best]);
+    });
+    this.rim = Int32Array.from(rim);
 
     // links inside each panel: stretch, shear, bend
     const links = [], shears = [], bends = [];
@@ -340,6 +411,7 @@ export class Garment {
     // what the hanger holds
     this.inv = new Float32Array(n).fill(1);
     this.clipX = clipPoints(pts);
+    this.clips = clipPlaces(pts, product.hold, this.clipX);   // for a clip hanger on any garment
     const hold = HOLD[product.hold] || HOLD.shoulders;
     this.pins = [];
     const pin = (v) => { for (const i of new Set([F[v], B[v]])) { this.pins.push(i); this.inv[i] = 0; } };
@@ -350,6 +422,22 @@ export class Garment {
       const top = Math.max(...P.map((p) => p.y));
       P.forEach((p, v) => { if (p.y > top - 0.012 && Math.abs(p.x) <= 0.2) pin(v); });
       if (!this.pins.length) P.forEach((p, v) => { if (p.y > top - 0.012) pin(v); });
+    }
+    // A halter hangs from its neck alone and, long and heavy, gathers there into a rope: its bodice is
+    // held too, at the top of each side seam (under the arm), so it hangs flat like the rest
+    if (product.hold === 'straps' && this.pins.length) {
+      let span = 0;
+      for (const i of this.pins) span = Math.max(span, Math.abs(pos[i * 3]));
+      if (span < 0.09) {
+        const corner = [-1, 1].map((sd) => {
+          let best = null;
+          for (const p of P) if (p.edge === 'seam' && p.x * sd > 0.02 && (!best || p.y > best.y)) best = p;
+          return best;
+        });
+        if (corner[0] && corner[1]) {
+          P.forEach((p, v) => { if (p.edge && corner.some((c) => Math.hypot(p.x - c.x, p.y - c.y) < 0.03)) pin(v); });
+        }
+      }
     }
     // long-range attachments: nothing drifts farther from its nearest held point than the pattern allows
     this.lraPin = new Int32Array(n);
@@ -436,15 +524,25 @@ export class Garment {
       const pairs = this.pairs;
       for (let q = 0; q < pairs.length; q += 2) {
         const a = pairs[q] * 3, b = pairs[q + 1] * 3;
+        const wa = inv[pairs[q]], wb = inv[pairs[q + 1]], ws = wa + wb;
+        if (!ws) continue;
         // the front panel stays in front of the back panel (depth order, not just distance:
         // a front panel that sagged behind would otherwise be held there)
         const dz = p[a + 2] - p[b + 2];
-        if (dz >= minGap) continue;
-        const wa = inv[pairs[q]], wb = inv[pairs[q + 1]], ws = wa + wb;
-        if (!ws) continue;
-        const s = (minGap - dz) / ws;
-        p[a + 2] += s * wa;
-        p[b + 2] -= s * wb;
+        if (dz < minGap) {
+          const s = (minGap - dz) / ws;
+          p[a + 2] += s * wa;
+          p[b + 2] -= s * wb;
+        }
+        // ...and the two stay in register: a point of the back does not slide out from behind its twin
+        // on the front by more than SLIP (at an open cuff the back of a sleeve swung clear of the front
+        // and showed its inside as a grey patch beside it)
+        const dx = p[a] - p[b], dy = p[a + 1] - p[b + 1], d2 = dx * dx + dy * dy;
+        if (d2 > SLIP * SLIP) {
+          const k = (1 - SLIP / Math.sqrt(d2)) / ws;
+          p[a] -= dx * k * wa; p[a + 1] -= dy * k * wa;
+          p[b] += dx * k * wb; p[b + 1] += dy * k * wb;
+        }
       }
       if (this.pinned) {
         for (let i = 0; i < this.n; i++) {
@@ -686,17 +784,22 @@ function hangerParts() {
   PARTS = {
     wood: new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.55 }),
     metal: new THREE.MeshStandardMaterial({ color: 0xb9b3a8, metalness: 1, roughness: 0.3 }),
+    grip: new THREE.MeshStandardMaterial({ color: 0x2c2826, metalness: 0.3, roughness: 0.6 }),   // the clips: dark, matt
     neck: new THREE.CylinderGeometry(0.0035, 0.0035, RAIL_Y - hookY - 0.02, 8),
     neckY: (RAIL_Y + hookY) / 2 - 0.01,
     hook: new THREE.TorusGeometry(0.03, 0.0035, 8, 24, Math.PI * 1.35),
     woodBar: new THREE.TubeGeometry(curve, 40, 0.011, 10, false),
     clipBar: new THREE.CylinderGeometry(0.006, 0.006, 1, 10),
     clip: new THREE.BoxGeometry(0.034, 0.05, 0.03),
+    stem: new THREE.CylinderGeometry(0.003, 0.003, 1, 8),
   };
   return PARTS;
 }
 
-export function makeHanger(kind, clipX = [-0.15, 0.15]) {
+// clips: where it grips, [x, y] each (or just x: the garment's top); inset: how far the garment's seen
+// edge lies inside its outline (a mended garment's outline runs 1 cm outside the photo's edge)
+export function makeHanger(kind, clips = [-0.15, 0.15], inset = 0) {
+  const at = clips.map((c) => (Array.isArray(c) ? c : [c, 0]));
   const P = hangerParts();
   const g = new THREE.Group();
   const neck = new THREE.Mesh(P.neck, P.metal);
@@ -712,16 +815,25 @@ export function makeHanger(kind, clipX = [-0.15, 0.15]) {
     bar.castShadow = true;
     g.add(bar);
   } else {
+    const barY = TOP_Y + 0.03;
     const bar = new THREE.Mesh(P.clipBar, P.metal);
     bar.rotation.z = Math.PI / 2;
-    bar.scale.y = Math.max(0.42, 2 * Math.max(Math.abs(clipX[0]), Math.abs(clipX[1])) + 0.08);
-    bar.position.set(0, TOP_Y + 0.03, 0);
+    bar.scale.y = Math.max(0.42, 2 * Math.max(...at.map((c) => Math.abs(c[0]))) + 0.08);
+    bar.position.set(0, barY, 0);
     g.add(bar);
-    for (const x of clipX) {
-      const clip = new THREE.Mesh(P.clip, P.metal);
-      clip.position.set(x, TOP_Y + 0.008, 0);
+    for (const [x, y] of at) {
+      const cy = TOP_Y + y - inset + 0.008;            // the clip, over the edge it grips
+      const clip = new THREE.Mesh(P.clip, P.grip);
+      clip.position.set(x, cy, 0);
       clip.castShadow = true;
       g.add(clip);
+      const gap = barY - (cy + 0.025);                 // shoulders slope away from the bar: a stem down to the clip
+      if (gap > 0.004) {
+        const stem = new THREE.Mesh(P.stem, P.metal);
+        stem.scale.y = gap;
+        stem.position.set(x, cy + 0.025 + gap / 2, 0);
+        g.add(stem);
+      }
     }
   }
   return g;

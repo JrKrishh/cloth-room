@@ -119,7 +119,7 @@ export function mountRack(el, opts = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0e0c0a);
   scene.environment = studioEnvironment(renderer);
-  scene.environmentIntensity = 0.22;
+  scene.environmentIntensity = 0.26;
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
 
   // room: plaster wall, dark polished floor (both stretched to the rack's length)
@@ -167,23 +167,34 @@ export function mountRack(el, opts = {}) {
   fitRoom(5);
 
   // light: a warm spot that follows the focus, cool and warm rims, a little sky
-  const spot = new THREE.SpotLight(0xffdcb0, 26, 12, 0.34, 0.85, 1.6);
+  const KEY = 28, FILL = 5, WASH = 120, HEMI = 0.45, ENV = 0.26;   // (the wall is near black: its pool needs a strong lamp)
+  const spot = new THREE.SpotLight(0xffdcb0, KEY, 12, 0.34, 0.85, 1.6);
   spot.castShadow = !COARSE;
+  spot.shadow.intensity = 0.55;      // folds in shadow stay cloth, not black gashes
   spot.shadow.mapSize.set(1024, 1024);
   spot.shadow.radius = 8;
   spot.shadow.blurSamples = 8;
   spot.shadow.bias = -0.0004;
   spot.shadow.normalBias = 0.02;
   scene.add(spot, spot.target);
-  const rimL = new THREE.DirectionalLight(0x9db6ff, 1.4);
+  const RIM_L = 0.9, RIM_R = 0.7;   // (the rims follow the garment's exposure, as the key does)
+  const rimL = new THREE.DirectionalLight(0xc6d2ff, RIM_L);   // a pale blue, and not strong: on white cloth a deeper, stronger one painted the sleeves blue
   rimL.position.set(-3, 2.4, -2.6);
   scene.add(rimL);
-  const rimR = new THREE.DirectionalLight(0xffc896, 0.7);
-  rimR.position.set(4, 1.4, -2.2);
+  const rimR = new THREE.DirectionalLight(0xffc896, RIM_R);
+  // (high: from low on the right its mirror image in the polished floor lay in the bottom corner of the
+  // view, a yellow patch under the price that drew the eye from the garment)
+  rimR.position.set(4, 4.6, -2.2);
   scene.add(rimR);
-  const hemi = new THREE.HemisphereLight(0x3b332b, 0x0b0908, 0.35);
+  const hemi = new THREE.HemisphereLight(0x3b332b, 0x0b0908, HEMI);
   scene.add(hemi);
-  const wash = new THREE.SpotLight(0xffb878, 14, 14, 0.75, 1, 1.4);   // a soft pool on the wall down the rack
+  // a soft fill from the other side of the camera: the side of the garment turned from the key (a far
+  // sleeve, the inside of a fold) was pure black against the black room and read as a piece missing
+  const fill = new THREE.SpotLight(0xfff0de, FILL, 9, 0.5, 1, 1.4);
+  scene.add(fill, fill.target);
+  // the warm pool, on the wall right behind the garment in focus as the camera sees it: the garment
+  // stands out against it (it was a wide, faint wash down the rack: on a near-black wall, nothing to see)
+  const wash = new THREE.SpotLight(0xffb878, WASH, 14, 0.26, 1, 1.4);
   scene.add(wash, wash.target);
 
   // add to bag: the garment in focus is folded into a paper bag lifted into view (bag.js)
@@ -232,32 +243,86 @@ export function mountRack(el, opts = {}) {
     return t;
   }
 
+  // How light a garment's cloth is, and its average colour (linear, from the opaque pixels of its
+  // photo). The lamps on the garment in focus are set by the lightness, as a photographer would expose:
+  // a white tee is not burnt out and a charcoal dress is not lost in the dark. A saturated colour counts
+  // by its strongest channel as well as its luminance (red satin has little luminance and burns out as
+  // easily as white).
+  const TONE = 96;   // samples each way, taken unsmoothed: a thin white stripe is seen as white, not averaged away
+  const lumCv = Object.assign(document.createElement('canvas'), { width: TONE, height: TONE });
+  const lights = new Float32Array(TONE * TONE);
+  function toneOf(tex) {
+    const tone = { light: 0.3, high: 0.3, r: 0.5, g: 0.5, b: 0.5 };
+    try {
+      const c = lumCv.getContext('2d', { willReadFrequently: true });
+      c.imageSmoothingEnabled = false;
+      c.clearRect(0, 0, TONE, TONE);
+      c.drawImage(tex.image, 0, 0, TONE, TONE);
+      const d = c.getImageData(0, 0, TONE, TONE).data;
+      let light = 0, r = 0, g = 0, bl = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 200) continue;
+        const R = (d[i] / 255) ** 2.2, G = (d[i + 1] / 255) ** 2.2, B = (d[i + 2] / 255) ** 2.2;
+        const l = 0.5 * (0.2126 * R + 0.7152 * G + 0.0722 * B) + 0.5 * Math.max(R, G, B);
+        lights[n++] = l;
+        light += l; r += R; g += G; bl += B;
+      }
+      if (n) {
+        const top = lights.subarray(0, n).sort().subarray(n - Math.max(1, Math.round(n * 0.04)));   // its lightest 4%
+        Object.assign(tone, { light: light / n, high: top.reduce((a, v) => a + v, 0) / top.length, r: r / n, g: g / n, b: bl / n });
+      }
+    } catch (e) { /* a texture that cannot be read back: middle grey */ }
+    return tone;
+  }
+  // A glossy cloth (satin, nylon) throws the lamp back in a bright band whatever its colour: a little
+  // less light for those, and no more of it for a dark one (the band, not the cloth, is what brightens:
+  // a black nylon jacket turned grey across the chest). And never so much that the lightest part burns
+  // out (the white stripes down navy track pants: the film's glow draws a ghost of whatever does).
+  const exposureFor = (it) => {
+    const e = Math.min(1.5, Math.max(0.62, Math.sqrt(0.3 / Math.max(it && it.lum ? it.lum : 0.3, 0.02))));
+    if (!it || !it.fabric) return e;
+    const r = it.fabric.roughness, matt = Math.min(1, Math.max(0, (r - 0.3) / 0.5));
+    return Math.min((e > 1 ? 1 + (e - 1) * matt : e) * (0.65 + 0.35 * r), 0.62 / Math.max(it.high || 0.3, 0.3));
+  };
+  // ...and takes the fill, a lamp near the camera's own line, as a milky veil over its whole front: none
+  // for satin, little for nylon, all of it for cotton
+  const fillFor = (it) => (it && it.fabric ? Math.min(1, Math.max(0, (it.fabric.roughness - 0.35) / 0.4)) : 1);
+  let expo = 1, fillK = 1;
+
   function build(it) {
     const { meta, front, back } = it.asset;
     const fab = it.fabric;
     // grid spacing: 2 cm, but a big garment (a maxi, wide sleeves) gets a coarser grid so its particle
     // count, and the cost of simulating it, stays about that of a midi dress
     const [bw, bh] = meta.size || [0.7, 0.8];
-    const g = new Garment({ outline: meta.outline, hold: it.product.hold }, fab,
+    const g = new Garment({ outline: meta.outline, tex: meta.tex, hold: it.product.hold }, fab,
       Math.max(COARSE ? 0.03 : 0.02, Math.sqrt(bw * bh / 1600)));
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(g.n * 3), 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(g.n * 3), 3));
-    geo.setAttribute('uv', new THREE.BufferAttribute(g.uv, 2));
-    geo.setIndex(g.index);
+    const nv = g.n + g.twin.length;   // (a seam point is drawn as two vertices)
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(g.drawUv, 2));
+    geo.setIndex(g.drawIndex);
     geo.addGroup(0, g.frontCount, 0);
-    geo.addGroup(g.frontCount, g.index.length - g.frontCount, 1);
+    geo.addGroup(g.frontCount, g.drawIndex.length - g.frontCount, 1);
     const nrm = normalMap(fab, g);
+    const tone = toneOf(front);     // (before the bitmap goes)
+    it.lum = tone.light;
+    it.high = tone.high;
+    // the nap's sheen in the cloth's own colour, lightened: pure white drew a hard pale line round dark velvet and knits
+    const sheenColor = new THREE.Color().setRGB(tone.r, tone.g, tone.b).lerp(new THREE.Color(1, 1, 1), 0.3);
     const mat = (map) => new THREE.MeshPhysicalMaterial({
       map, normalMap: nrm, normalScale: new THREE.Vector2(fab.normal * 0.35, fab.normal * 0.35),
-      roughness: fab.roughness, sheen: fab.sheen * 0.6, sheenRoughness: fab.sheenRoughness,
-      sheenColor: new THREE.Color(0xffffff), anisotropy: fab.aniso, side: THREE.DoubleSide,
+      roughness: fab.roughness, sheen: fab.sheen * 0.5, sheenRoughness: fab.sheenRoughness,
+      sheenColor, anisotropy: fab.aniso, side: THREE.DoubleSide,
       alphaTest: 0.5,            // the photo's own edge is the silhouette
       alphaToCoverage: true,     // ...softened by the multisampling
     });
     const mesh = new THREE.Mesh(geo, [mat(front), mat(back)]);
     mesh.castShadow = mesh.receiveShadow = !COARSE;
-    const hanger = makeHanger(it.product.hanger === 'clip' ? 'clip' : 'wood', g.clipX);
+    // every garment on the same slim bar with two clips, as the skirts hang (gripping shoulders, strap
+    // tops or waistband)
+    const hanger = makeHanger('clip', g.clips, meta.tex ? 0.01 : 0);
     hanger.traverse((o) => { if (o.isMesh) o.castShadow = !COARSE; });
     const group = new THREE.Group();
     group.position.x = it.k * SPACING;
@@ -338,8 +403,13 @@ export function mountRack(el, opts = {}) {
   // the mesh takes the cloth's new shape; its normals (as computeVertexNormals, five times faster) also
   // steer the breeze in the next step
   function sync(it) {
-    const geo = it.mesh.geometry, idx = geo.index.array, p = it.g.pos, nrm = geo.attributes.normal.array;
-    geo.attributes.position.array.set(p);
+    const geo = it.mesh.geometry, idx = geo.index.array, p = geo.attributes.position.array, nrm = geo.attributes.normal.array;
+    const tw = it.g.twin, n3 = it.g.n * 3;
+    p.set(it.g.pos);
+    for (let j = 0, a = n3; j < tw.length; j++, a += 3) {
+      const b = tw[j] * 3;
+      p[a] = p[b]; p[a + 1] = p[b + 1]; p[a + 2] = p[b + 2];
+    }
     nrm.fill(0);
     for (let i = 0; i < idx.length; i += 3) {
       const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
@@ -354,6 +424,11 @@ export function mountRack(el, opts = {}) {
     for (let i = 0; i < nrm.length; i += 3) {
       const l = Math.sqrt(nrm[i] * nrm[i] + nrm[i + 1] * nrm[i + 1] + nrm[i + 2] * nrm[i + 2]) || 1;
       nrm[i] /= l; nrm[i + 1] /= l; nrm[i + 2] /= l;
+    }
+    const rim = it.g.rim;                        // the border is shaded as the cloth beside it
+    for (let j = 0; j < rim.length; j += 2) {
+      const a = rim[j] * 3, b = rim[j + 1] * 3;
+      nrm[a] = nrm[b]; nrm[a + 1] = nrm[b + 1]; nrm[a + 2] = nrm[b + 2];
     }
     geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = true;
     geo.computeBoundingSphere();
@@ -639,14 +714,22 @@ export function mountRack(el, opts = {}) {
     camera.lookAt(look);
     spot.position.set(fx - 0.45, TOP_Y + 1.25, 2.6);
     spot.target.position.set(fx, TOP_Y - 0.5, 0);
-    washX += (fx - washX) * (1 - Math.exp(-dt * 0.8));   // the pool on the wall trails the camera a little
-    wash.position.set(washX + 1.3, 3.2, 0.6);
-    wash.target.position.set(washX + 1.5, 0.6, -3.2);
+    // (above the garment's top, so its mirror image as the camera sees it falls over the hanger, not as a
+    // bright band across the chest of everything satin or nylon)
+    fill.position.set(fx + 1.2, TOP_Y + 0.6, 2.5);
+    fill.target.position.set(fx, TOP_Y - 0.5, 0);
+    washX += (fx - washX) * (1 - Math.exp(-dt * 2.2));   // the pool follows the focus, a touch behind
+    wash.position.set(washX + 1.2, 3.0, 0.3);
+    // where the line from the camera through the garment meets the wall, and a little higher, so the
+    // whole pool stays on the wall
+    wash.target.position.set(washX + 1.76, 0.75, -3.2);
     bag.update(Math.min(wall, 0.1));
     const lit = 1 - 0.88 * bag.dim;                       // the room's lights go down while the bag is wrapped
-    spot.intensity = 26 * lit; wash.intensity = 14 * lit; rimL.intensity = 1.4 * lit; rimR.intensity = 0.7 * lit;
-    hemi.intensity = 0.35 * lit;
-    scene.environmentIntensity = 0.22 * (1 - 0.75 * bag.dim);
+    expo += (exposureFor(items[focus]) - expo) * (1 - Math.exp(-dt * 3));
+    fillK += (fillFor(items[focus]) - fillK) * (1 - Math.exp(-dt * 3));
+    spot.intensity = KEY * expo * lit; fill.intensity = FILL * expo * fillK * lit; wash.intensity = WASH * lit; rimL.intensity = RIM_L * expo * lit; rimR.intensity = RIM_R * expo * lit;
+    hemi.intensity = HEMI * lit;
+    scene.environmentIntensity = ENV * (1 - 0.75 * bag.dim);
     if (later && !bag.busy) { const f = later; later = null; f(); }
     post.uniforms.uFocus.value = bag.focus(camera.position.distanceTo(look));
     post.uniforms.uTime.value = now / 1000;
@@ -694,6 +777,7 @@ export function mountRack(el, opts = {}) {
       category: cat && cat.id, focus: cat && cat.items[focus], items: items.length, shown: count('shown'), failed: count('failed'),
       phase, switchMs, litMs, scale: +scale.toFixed(3), live: live.map((it) => it.k), focusSpeed: +speed.toFixed(3), grabbing: !!grab,
       ms: { sim: +ms.sim.toFixed(2), sync: +ms.sync.toFixed(2), work: +ms.work.toFixed(2) },
+      light: { expo: +expo.toFixed(3), fill: +fillK.toFixed(3) },
       memory: { ...renderer.info.memory, programs: renderer.info.programs.length },
     };
   }

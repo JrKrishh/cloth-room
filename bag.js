@@ -700,14 +700,15 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     if (job || co) return Promise.resolve(false);
     if (calm) { count++; order.push({ name: it.product.name, price: it.product.price }); return Promise.resolve(true); }
     return new Promise((resolve) => {
-      const g = it.g, n = g.n, src = it.mesh.geometry;
+      const g = it.g, src = it.mesh.geometry, n = src.attributes.position.count;   // (seam points are two vertices)
       const pivot = new THREE.Group();
       pivot.position.copy(it.group.position).add(OFF);
       scene.add(pivot);
       const start = new Float32Array(n * 3), flat = new Float32Array(n * 3);
-      for (let i = 0; i < n * 3; i += 3) {
-        start[i] = g.pos[i] - OFF.x; start[i + 1] = g.pos[i + 1] - OFF.y; start[i + 2] = g.pos[i + 2] - OFF.z;
-        flat[i] = g.flat[i]; flat[i + 1] = g.flat[i + 1]; flat[i + 2] = g.flat[i + 2] * FLATTEN;
+      for (let v = 0, i = 0; v < n; v++, i += 3) {
+        const k = (v < g.n ? v : g.twin[v - g.n]) * 3;
+        start[i] = g.pos[k] - OFF.x; start[i + 1] = g.pos[k + 1] - OFF.y; start[i + 2] = g.pos[k + 2] - OFF.z;
+        flat[i] = g.flat[k]; flat[i + 1] = g.flat[k + 1]; flat[i + 2] = g.flat[k + 2] * FLATTEN;
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(start.slice(), 3));
