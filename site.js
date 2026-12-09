@@ -40,6 +40,8 @@ const CSS = `
   .cr-hero, .cr-tag, .cr-nav, .cr-cats { transition: opacity .6s ease; }
   body.cr-wrapping .cr-hero, body.cr-wrapping .cr-tag, body.cr-wrapping .cr-nav, body.cr-wrapping .cr-cats { opacity: 0; pointer-events: none; }
   body.cr-wrapping #header, body.cr-wrapping header.header { opacity: 0; pointer-events: none; transition: opacity .6s ease; }
+  body.cr-on #header, body.cr-on #header a { color: #efe7da !important; }   /* the site's header, light over the dark room */
+  body.cr-on #header svg { stroke: #efe7da !important; }
   .cr-thanks { position: fixed; inset: 0; z-index: 3; display: grid; place-content: center; text-align: center; pointer-events: none; padding: 0 24px;
                background: radial-gradient(closest-side, rgba(14,12,10,.55), rgba(14,12,10,0)); opacity: 0; transition: opacity .6s ease; }
   .cr-thanks.on { opacity: 1; }
@@ -90,8 +92,15 @@ async function addToCart(id) {
   const cart = await r.json();
   // the header's cart count is not told by this endpoint: set it here
   const n = (cart.shoppingCart || cart).totalQuantity;
-  if (Number.isFinite(n)) for (const q of document.querySelectorAll('.header-actions-action--cart .cart-quantity, .icon-cart-quantity')) q.textContent = n;
+  if (Number.isFinite(n)) for (const q of document.querySelectorAll('.sqs-cart-quantity')) q.textContent = n;
   return cart;
+}
+// Squarespace's own checkout for this cart (its token comes with the cart)
+async function checkoutUrl() {
+  const r = await fetch(`/api/commerce/shopping-cart?crumb=${encodeURIComponent(crumb())}`, { credentials: 'same-origin' });
+  const cart = r.ok ? await r.json() : null;
+  const token = cart && (cart.shoppingCart || cart).cartToken;
+  return token ? `/checkout?cartToken=${encodeURIComponent(token)}` : '/cart';
 }
 
 // ------------------------------------------------------------------ mount ---
@@ -195,7 +204,10 @@ async function mount(el) {
         const name = ins[0].value.trim();
         $('thanksT').textContent = name ? `Wrapped for ${name}` : 'Wrapped';
         el.querySelector('.cr-thanks').classList.add('on');
-        if (SQS) setTimeout(() => { location.href = '/cart'; }, 1400);
+        if (SQS) {
+          const url = checkoutUrl().catch(() => '/cart');
+          setTimeout(async () => { location.href = await url; }, 1400);
+        }
         else setTimeout(() => { el.querySelector('.cr-thanks').classList.remove('on'); document.body.classList.remove('cr-wrapping'); }, 2600);
       }
     } finally {
