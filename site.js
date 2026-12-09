@@ -68,7 +68,15 @@ const HTML = `
   <div class="cr-tag"><div class="mono" data-f="fabric"></div><div class="name" data-f="name"></div><span class="price" data-f="price"></span><button class="cr-btn solid" data-f="add">Add to bag</button><button class="cr-btn" data-f="checkout" hidden>Checkout</button></div>
   <div class="cr-nav"><button class="cr-btn" data-f="prev" aria-label="Previous">←</button><button class="cr-btn" data-f="next" aria-label="Next">→</button><div class="mono cr-count" data-f="count"></div></div>
   <div class="cr-thanks" aria-live="polite"><div class="t1"><span data-f="thanksT">Wrapped</span><span class="dot">.</span></div><div class="mono">Next: delivery and payment</div></div>
-  <div class="cr-label" data-f="labelUI" hidden><div class="mono hint" data-f="labHint">Write on the label</div><input class="lab-in" data-f="labFor" maxlength="24" autocomplete="off" enterkeyhint="next" aria-label="Who it is for"><input class="lab-in" data-f="labNote" maxlength="32" autocomplete="off" enterkeyhint="done" aria-label="A short note"><button class="cr-btn solid done" data-f="labDone">Done</button></div>
+  <form class="cr-label" data-f="labelUI" hidden autocomplete="on">
+    <div class="mono hint" data-f="labHint"></div>
+    <input class="lab-in" name="name" autocomplete="name" maxlength="40" enterkeyhint="next" aria-label="Name">
+    <input class="lab-in" name="address" autocomplete="address-line1" maxlength="60" enterkeyhint="next" aria-label="Address">
+    <input class="lab-in" name="city" autocomplete="address-level2" maxlength="30" enterkeyhint="next" aria-label="City">
+    <input class="lab-in" name="pin" autocomplete="postal-code" maxlength="10" inputmode="numeric" enterkeyhint="next" aria-label="PIN code">
+    <input class="lab-in" name="phone" type="tel" autocomplete="tel" maxlength="20" enterkeyhint="go" aria-label="Phone">
+    <button class="cr-btn solid done" type="submit" data-f="labDone">Proceed to checkout</button>
+  </form>
 `;
 
 // ------------------------------------------------------------ Squarespace ---
@@ -160,9 +168,11 @@ async function mount(el) {
   };
   el.addEventListener('rackbag', (e) => { $('checkout').hidden = !e.detail.count; });
 
-  // the label: once the bag is wrapped, the shopper writes who it is for and a short note on it; the
-  // writing is drawn on the bag (the inputs are unseen, over its lines)
-  const ins = [$('labFor'), $('labNote')];
+  // the label: once the bag is wrapped, the shopper writes their delivery details on it; the writing is
+  // drawn on the bag (the inputs are unseen, over its lines, and carry the usual autofill names so the
+  // browser can offer the same details again on Squarespace's checkout, which cannot be prefilled)
+  const form = $('labelUI'), ins = [...form.querySelectorAll('.lab-in')];
+  const HINT = matchMedia('(pointer: coarse)').matches ? 'Tap the label to write your delivery details' : 'Write your delivery details on the label';
   function placeLabel() {
     const r = rack.labelLines();
     ins.forEach((inp, i) => Object.assign(inp.style, { left: `${r.lines[i].x}px`, top: `${r.lines[i].y}px`, width: `${r.lines[i].w}px`, height: `${r.lines[i].h}px` }));
@@ -174,19 +184,26 @@ async function mount(el) {
     rack.writeLabel(ins.map((i) => i.value), a, a >= 0 ? ins[a].selectionStart : 0);
   }
   for (const inp of ins) for (const ev of ['input', 'focus', 'blur', 'keyup', 'pointerup']) inp.addEventListener(ev, writeLabel);
+  for (const inp of ins) inp.addEventListener('input', () => { $('labHint').textContent = HINT; });   // a nudge goes once they write
   document.addEventListener('selectionchange', () => { if (ins.includes(document.activeElement)) writeLabel(); });
-  function labelDone() {
-    $('labelUI').hidden = true;
+  // Enter goes to the next line; on the last, or with the button, the label is checked and done
+  ins.forEach((inp, i) => inp.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (i < ins.length - 1) ins[i + 1].focus(); else form.requestSubmit();
+  }));
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const missing = ins.find((i) => i.name !== 'pin' && !i.value.trim());
+    if (missing) { $('labHint').textContent = `Add your ${missing.getAttribute('aria-label').toLowerCase()}`; missing.focus(); return; }
+    form.hidden = true;
     removeEventListener('resize', placeLabel);
     rack.labelDone();
-  }
-  ins[0].addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ins[1].focus(); } });
-  ins[1].addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); labelDone(); } });
-  $('labDone').onclick = labelDone;
+  });
   el.addEventListener('racklabel', () => {
     for (const i of ins) i.value = '';
-    $('labHint').textContent = matchMedia('(pointer: coarse)').matches ? 'Tap the label to write' : 'Write on the label';
-    $('labelUI').hidden = false;
+    $('labHint').textContent = HINT;
+    form.hidden = false;
     placeLabel();
     addEventListener('resize', placeLabel);
     ins[0].focus();

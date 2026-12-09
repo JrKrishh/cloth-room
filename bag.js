@@ -30,8 +30,15 @@ const RECEIPT = new THREE.Vector3(0.3, 0, -1.3);         // the receipt beside i
 const NARROW = { y: -0.17, rz: -1.22, rx: 0.42 };        // a portrait screen: the bag smaller and higher, the receipt in front of its corner
 const RECEIPT_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.04, -0.34, 0.035));
 const RW = 0.19, RPX = 440 / RW;                         // receipt width (m: larger than life, to be read) and print px per m
-const LW = 0.26, LH = 0.11, LPX = 4000, LABEL_Y = 0.085; // the label: size (m), print px per m, its centre up the bag's front
-const LABEL_LINES = [{ y: 200, top: 124, bot: 222 }, { y: 320, top: 244, bot: 342 }];   // FOR and NOTE: baseline and hit area (px)
+const LW = 0.28, LH = 0.16, LPX = 4000, LABEL_Y = 0.095; // the label: size (m), print px per m, its centre up the bag's front
+// the delivery details written on it: baseline and the stretch of line each takes (label px)
+const LABEL_FIELDS = [
+  { name: 'NAME', hint: 'your name', y: 262, x0: 196, x1: 1074 },
+  { name: 'ADDRESS', hint: 'house, street, area', y: 362, x0: 196, x1: 1074 },
+  { name: 'CITY', hint: 'city', y: 462, x0: 196, x1: 700 },
+  { name: 'PIN', hint: 'pin code', y: 462, x0: 800, x1: 1074 },
+  { name: 'PHONE', hint: 'phone', y: 562, x0: 196, x1: 1074 },
+];
 const WRITE_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.22, -0.06, 0, 'YXZ'));   // leaning in to write: the label square to you
 const WRITE_LIGHT = new THREE.Vector3(-0.35, 0.3, -0.35);
 const HAND = 'Caveat, "Segoe Print", "Bradley Hand", cursive';
@@ -254,7 +261,7 @@ function drawReceipt(order, no, name) {
   row(`${two(d.getDate())} ${d.toLocaleString('en', { month: 'short' }).toUpperCase()} ${d.getFullYear()}`,
     `${two(d.getHours())}:${two(d.getMinutes())}`, `400 19px ${MONO}`, 30);
   row(`ORDER ${no}`, '', `400 19px ${MONO}`, 30);
-  if (name) row(`FOR ${name}`, '', `400 19px ${MONO}`, 30);
+  if (name) row(`TO ${name}`, '', `400 19px ${MONO}`, 30);
   rule();
   for (const o of list) row(o.name, `$${o.price}`, `400 21px ${MONO}`, 34);
   if (more) row(`and ${more} more`, '', `400 21px ${MONO}`, 34, faint);
@@ -377,46 +384,44 @@ function planFolds(box, hold) {
 }
 
 // ------------------------------------------------------------------ label ---
-// The paper label on the bag's front: the shop's name and the order number, then two lines to write
-// on, FOR and NOTE, in handwriting (blue-black pen), with a caret on the line being written.
-// st: { no, lines: [for, note], active: line being written or -1, caret, blink }
+// The white delivery label on the bag's front: the shop's name across the top, then the lines the
+// shopper writes their delivery details on, in handwriting (blue-black pen), with a caret on the one
+// being written. st: { no, values: [name, address, city, pin, phone], active: field or -1, caret, blink }
 function drawLabel(cv, st) {
   const x = cv.getContext('2d'), w = cv.width, h = cv.height, ink = '#28221e', faint = '#8b7e72', pen = '#1d2a56';
   const spaced = (px) => { if ('letterSpacing' in x) x.letterSpacing = `${px}px`; };
-  x.fillStyle = '#f7f3ec';
+  x.fillStyle = '#fcfbf8';
   x.fillRect(0, 0, w, h);
   x.strokeStyle = ink; x.lineWidth = 3;
   x.beginPath();
   if (x.roundRect) x.roundRect(18, 18, w - 36, h - 36, 16); else x.rect(18, 18, w - 36, h - 36);
   x.stroke();
   x.textBaseline = 'alphabetic';
-  x.font = `400 34px ${serifFont()}`;
-  const word = 'Cloth Room', ww = x.measureText(word).width;
-  x.textAlign = 'left'; x.fillStyle = ink; x.fillText(word, 46, 80);
-  x.fillStyle = '#c9733f'; x.fillText('.', 46 + ww, 80);
-  x.font = `500 18px ${MONO}`; x.fillStyle = faint; x.textAlign = 'right'; spaced(3);
-  x.fillText(`GIFT TAG · NO. ${st.no}`, w - 46, 76);
+  x.font = `400 58px ${serifFont()}`;                 // the shop's name on top
+  const word = 'Cloth Room', ww = x.measureText(word).width, dw = x.measureText('.').width;
+  x.textAlign = 'left'; x.fillStyle = ink; x.fillText(word, (w - ww - dw) / 2, 96);
+  x.fillStyle = '#c9733f'; x.fillText('.', (w - ww - dw) / 2 + ww, 96);
+  x.font = `500 18px ${MONO}`; x.fillStyle = faint; x.textAlign = 'center'; spaced(4);
+  x.fillText(`DELIVER TO · NO. ${st.no}`, w / 2, 136);
   spaced(0);
-  x.fillStyle = 'rgba(40,34,30,0.3)'; x.fillRect(46, 102, w - 92, 2);
-  ['FOR', 'NOTE'].forEach((name, i) => {
-    const L = LABEL_LINES[i], text = st.lines[i] || '';
-    x.font = `500 18px ${MONO}`; x.fillStyle = faint; x.textAlign = 'left'; spaced(3);
-    x.fillText(name, 46, L.y);
+  x.fillStyle = 'rgba(40,34,30,0.3)'; x.fillRect(46, 160, w - 92, 2);
+  LABEL_FIELDS.forEach((f, i) => {
+    const text = st.values[i] || '';
+    x.font = `500 22px ${MONO}`; x.fillStyle = faint; x.textAlign = 'right'; spaced(3);
+    x.fillText(f.name, f.x0 - 18, f.y);
     spaced(0);
-    for (let dx = 150; dx < w - 46; dx += 12) x.fillRect(dx, L.y + 8, 6, 2);   // a dotted line to write on
-    let size = 66;
+    for (let dx = f.x0; dx < f.x1; dx += 12) x.fillRect(dx, f.y + 8, 6, 2);   // a dotted line to write on
+    let size = 58;
     x.font = `500 ${size}px ${HAND}`;
-    while (size > 34 && x.measureText(text).width > w - 46 - 160) { size -= 2; x.font = `500 ${size}px ${HAND}`; }
-    if (text) { x.fillStyle = pen; x.fillText(text, 160, L.y); }
-    else if (st.active !== i) { x.fillStyle = 'rgba(29,42,86,0.3)'; x.fillText(i ? 'a short note' : 'who it is for', 160, L.y); }
+    x.textAlign = 'left';
+    while (size > 30 && x.measureText(text).width > f.x1 - f.x0 - 16) { size -= 2; x.font = `500 ${size}px ${HAND}`; }
+    if (text) { x.fillStyle = pen; x.fillText(text, f.x0 + 8, f.y); }
+    else if (st.active !== i) { x.fillStyle = 'rgba(29,42,86,0.28)'; x.fillText(f.hint, f.x0 + 8, f.y); }
     if (st.active === i && st.blink) {
       x.fillStyle = pen;
-      x.fillRect(160 + x.measureText(text.slice(0, st.caret)).width + 3, L.y - size * 0.72, 3, size * 0.86);
+      x.fillRect(f.x0 + 8 + x.measureText(text.slice(0, st.caret)).width + 3, f.y - size * 0.72, 3, size * 0.86);
     }
   });
-  x.font = `500 14px ${MONO}`; x.fillStyle = faint; x.textAlign = 'center'; spaced(4);
-  x.fillText('WRAPPED BY HAND', w / 2, h - 36);
-  spaced(0);
 }
 
 // the label's paper, following the bulge of the bag's front a millimetre and a half out from it
@@ -433,7 +438,7 @@ function labelGeo() {
 // ------------------------------------------------------------------- bag ---
 export function createBag({ scene, camera, renderer, calm = false, onLabel = null }) {
   const { group, flaps, seal, tissueMat, label, labelCv, labelTex } = buildBag(renderer);
-  const lab = { no: 0, lines: ['', ''], active: -1, caret: 0, blink: true };   // what the label shows
+  const lab = { no: 0, values: LABEL_FIELDS.map(() => ''), active: -1, caret: 0, blink: true };   // what the label shows
   const redrawLabel = () => { drawLabel(labelCv, lab); labelTex.needsUpdate = true; };
   const TISSUE = tissueMat.color.clone();
   group.visible = false;
@@ -554,11 +559,11 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
       const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), narrow = camera.aspect < 0.85;
       const k = narrow ? 1 : Math.max(1, 0.4 / (1.3 * tanH * camera.aspect));
       const scl = narrow ? Math.min(1, (0.7 * 1.25 * tanH * camera.aspect) / 0.18) : 1;   // 70% of the width at its front
-      // leaning in, the label takes about a third of the width (most of it on a portrait screen)
-      const writeD = Math.min(1.05, Math.max(0.7, (LW * scl) / ((narrow ? 0.8 : 0.3) * 2 * tanH * camera.aspect)));
+      // leaning in, the label takes over a third of the width (most of it on a portrait screen)
+      const writeD = Math.min(1.05, Math.max(0.66, (LW * scl) / ((narrow ? 0.82 : 0.36) * 2 * tanH * camera.aspect)));
       co = { t: 0, blend: 0, away: 0, dim: 0, lean: 0, k, sc: scl, narrow, writeD, sealY: 0, sealed: false, stuck: false,
         waiting: false, written: false, no: 1000 + Math.floor(Math.random() * 9000), rl: 0, resolve };
-      Object.assign(lab, { no: co.no, lines: ['', ''], active: -1, caret: 0, blink: true });
+      Object.assign(lab, { no: co.no, values: LABEL_FIELDS.map(() => ''), active: -1, caret: 0, blink: true });
       redrawLabel();
       if (document.fonts) document.fonts.load(`500 66px ${HAND}`).then(() => { if (co) redrawLabel(); });
     });
@@ -566,7 +571,8 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
 
   // the receipt, printed once the label is written (it carries the name)
   function makeReceipt() {
-    const cv = drawReceipt(order, co.no, lab.lines[0].trim());
+    const [who, , city] = lab.values.map((v) => v.trim());
+    const cv = drawReceipt(order, co.no, who && city ? `${who}, ${city}` : who);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -577,9 +583,9 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     receipt.material.map = tex;
   }
 
-  // the shopper writes on the label (lines typed in the page); done lets the wrap go on
-  function writeLabel(lines, active = -1, caret = 0) {
-    lab.lines = [0, 1].map((i) => String((lines && lines[i]) || '').slice(0, 40));
+  // the shopper writes their delivery details on the label (typed in the page); done lets the wrap go on
+  function writeLabel(values, active = -1, caret = 0) {
+    lab.values = LABEL_FIELDS.map((_, i) => String((values && values[i]) || '').slice(0, 60));
     lab.active = active; lab.caret = caret; lab.blink = true;
     redrawLabel();
   }
@@ -602,7 +608,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
       const x = Math.min(...xs), y = Math.min(...ys);
       return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
     };
-    return { lines: LABEL_LINES.map((L) => box(140, L.top, LW * LPX - 40, L.bot)), box: box(0, 0, LW * LPX, LH * LPX) };
+    return { lines: LABEL_FIELDS.map((f) => box(f.x0 - 8, f.y - 74, f.x1, f.y + 22)), box: box(0, 0, LW * LPX, LH * LPX) };
   }
 
   function clearBag() {
