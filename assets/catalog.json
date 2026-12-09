@@ -1,0 +1,1332 @@
+{
+ "categories": [
+  {
+   "id": "tees",
+   "name": "Tees",
+   "items": [
+    "heavy-tee",
+    "stripe-tee",
+    "pocket-tee",
+    "ringer-tee",
+    "raglan-tee",
+    "henley-tee",
+    "crop-tee",
+    "vneck-tee",
+    "longline-tee",
+    "slub-tee",
+    "rib-tee",
+    "tiedye-tee",
+    "oversized-tee"
+   ]
+  },
+  {
+   "id": "shirts",
+   "name": "Shirts",
+   "items": [
+    "oxford-shirt",
+    "linen-shirt",
+    "denim-shirt",
+    "flannel-shirt",
+    "camp-shirt",
+    "pinstripe-shirt",
+    "cord-overshirt",
+    "black-shirt",
+    "silk-blouse",
+    "resort-shirt",
+    "grandad-shirt",
+    "gingham-shirt",
+    "utility-shirt"
+   ]
+  },
+  {
+   "id": "knitwear",
+   "name": "Knitwear",
+   "items": [
+    "cable-sweater",
+    "fisherman-sweater",
+    "cardigan",
+    "mock-neck",
+    "stripe-sweater",
+    "sweatshirt",
+    "half-zip",
+    "sweater-vest",
+    "turtleneck",
+    "knit-polo"
+   ]
+  },
+  {
+   "id": "jackets",
+   "name": "Jackets",
+   "items": [
+    "track-jacket",
+    "denim-jacket",
+    "bomber",
+    "chore-coat",
+    "quilted-jacket",
+    "windbreaker",
+    "cord-jacket",
+    "varsity-jacket",
+    "harrington",
+    "coach-jacket",
+    "linen-blazer"
+   ]
+  },
+  {
+   "id": "dresses",
+   "name": "Dresses",
+   "items": [
+    "gingham-dress",
+    "slip-dress",
+    "wrap-dress",
+    "shirt-dress",
+    "tshirt-dress",
+    "sundress",
+    "floral-maxi",
+    "linen-midi",
+    "knit-dress",
+    "polka-dress",
+    "smock-dress",
+    "tiered-maxi",
+    "denim-pinafore",
+    "sweater-dress",
+    "babydoll",
+    "halter-dress",
+    "puff-mini",
+    "velvet-dress",
+    "satin-midi",
+    "broderie-dress",
+    "floral-midi",
+    "button-midi",
+    "knit-mini"
+   ]
+  },
+  {
+   "id": "skirts",
+   "name": "Skirts",
+   "items": [
+    "pleated-midi",
+    "denim-mini",
+    "a-line-skirt",
+    "slip-skirt",
+    "tiered-skirt",
+    "wrap-skirt",
+    "cord-mini",
+    "linen-skirt",
+    "plaid-skirt",
+    "tennis-skirt"
+   ]
+  },
+  {
+   "id": "trousers",
+   "name": "Trousers",
+   "items": [
+    "chinos",
+    "wide-trousers",
+    "cargo-pants",
+    "linen-trousers",
+    "pleated-trousers",
+    "cord-trousers",
+    "carpenter-pants",
+    "black-jeans",
+    "white-jeans",
+    "culottes",
+    "paperbag-trousers"
+   ]
+  },
+  {
+   "id": "tracks",
+   "name": "Tracks",
+   "items": [
+    "track-pants",
+    "track-pants-green",
+    "track-pants-burgundy",
+    "track-jacket-green",
+    "fleece-joggers",
+    "sweatpants",
+    "nylon-track-pants",
+    "wide-track-pants",
+    "warmup-jacket",
+    "track-shorts"
+   ]
+  },
+  {
+   "id": "shorts",
+   "name": "Shorts",
+   "items": [
+    "denim-shorts",
+    "chino-shorts",
+    "linen-shorts",
+    "running-shorts",
+    "cargo-shorts",
+    "board-shorts",
+    "bermuda-shorts",
+    "sweat-shorts"
+   ]
+  },
+  {
+   "id": "tops",
+   "name": "Tops & tanks",
+   "items": [
+    "rib-tank",
+    "satin-cami",
+    "linen-tank",
+    "racer-tank",
+    "halter-top",
+    "crop-top",
+    "peplum-top",
+    "broderie-top",
+    "knit-vest"
+   ]
+  },
+  {
+   "id": "kurtas",
+   "name": "Kurtas",
+   "items": [
+    "cotton-kurta",
+    "block-print-kurta",
+    "chikankari-kurta",
+    "short-kurta",
+    "nehru-jacket",
+    "silk-kurta",
+    "anarkali",
+    "linen-kurta"
+   ]
+  }
+ ],
+ "products": {
+  "heavy-tee": {
+   "name": "Heavy tee",
+   "price": 38,
+   "fabric": "jersey",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "240 gsm cotton jersey · Boxy fit",
+   "photo": "heavy-tee"
+  },
+  "stripe-tee": {
+   "name": "Stripe tee",
+   "price": 42,
+   "fabric": "jersey",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "200 gsm yarn-dyed jersey",
+   "photo": "stripe-tee"
+  },
+  "gingham-dress": {
+   "name": "Gingham dress",
+   "price": 86,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton poplin · A-line midi",
+   "photo": "gingham-dress"
+  },
+  "slip-dress": {
+   "name": "Slip dress",
+   "price": 98,
+   "fabric": "satin",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Satin · Bias cut midi",
+   "photo": "slip-dress"
+  },
+  "track-pants": {
+   "name": "Track pants",
+   "price": 64,
+   "fabric": "tricot",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Recycled tricot · Tapered, cuffed",
+   "photo": "track-pants"
+  },
+  "pocket-tee": {
+   "name": "Pocket tee",
+   "price": 36,
+   "fabric": "jersey",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton jersey · Chest pocket",
+   "photo": "pocket-tee"
+  },
+  "ringer-tee": {
+   "name": "Ringer tee",
+   "price": 34,
+   "fabric": "jersey",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton jersey · Contrast rib",
+   "photo": "ringer-tee"
+  },
+  "raglan-tee": {
+   "name": "Raglan tee",
+   "price": 38,
+   "fabric": "jersey",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton jersey · Three-quarter sleeves",
+   "photo": "raglan-tee"
+  },
+  "henley-tee": {
+   "name": "Henley tee",
+   "price": 40,
+   "fabric": "jersey",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Slub jersey · Three-button placket",
+   "photo": "henley-tee"
+  },
+  "crop-tee": {
+   "name": "Boxy crop tee",
+   "price": 30,
+   "fabric": "jersey",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton jersey · Cropped boxy fit",
+   "photo": "crop-tee"
+  },
+  "vneck-tee": {
+   "name": "V-neck tee",
+   "price": 32,
+   "fabric": "jersey",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Pima cotton · Regular fit",
+   "photo": "vneck-tee"
+  },
+  "longline-tee": {
+   "name": "Longline tee",
+   "price": 36,
+   "fabric": "jersey",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton jersey · Curved hem",
+   "photo": "longline-tee"
+  },
+  "slub-tee": {
+   "name": "Slub tee",
+   "price": 34,
+   "fabric": "jersey",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Slub cotton · Relaxed fit",
+   "photo": "slub-tee"
+  },
+  "rib-tee": {
+   "name": "Rib tee",
+   "price": 38,
+   "fabric": "jersey",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Rib-knit cotton · Fitted",
+   "photo": "rib-tee"
+  },
+  "tiedye-tee": {
+   "name": "Tie-dye tee",
+   "price": 42,
+   "fabric": "jersey",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Hand-dyed cotton · Relaxed fit",
+   "photo": "tiedye-tee"
+  },
+  "oversized-tee": {
+   "name": "Oversized tee",
+   "price": 40,
+   "fabric": "jersey",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Heavy jersey · Drop shoulder",
+   "photo": "oversized-tee"
+  },
+  "oxford-shirt": {
+   "name": "Oxford shirt",
+   "price": 58,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton oxford · Button-down collar",
+   "photo": "oxford-shirt"
+  },
+  "linen-shirt": {
+   "name": "Linen shirt",
+   "price": 64,
+   "fabric": "linen",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Washed linen · Relaxed fit",
+   "photo": "linen-shirt"
+  },
+  "denim-shirt": {
+   "name": "Denim shirt",
+   "price": 68,
+   "fabric": "denim",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "8 oz denim · Two pockets",
+   "photo": "denim-shirt"
+  },
+  "flannel-shirt": {
+   "name": "Flannel shirt",
+   "price": 62,
+   "fabric": "twill",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Brushed flannel · Buffalo check",
+   "photo": "flannel-shirt"
+  },
+  "camp-shirt": {
+   "name": "Camp shirt",
+   "price": 54,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Rayon · Cuban collar",
+   "photo": "camp-shirt"
+  },
+  "pinstripe-shirt": {
+   "name": "Pinstripe shirt",
+   "price": 58,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton poplin · Pinstripe",
+   "photo": "pinstripe-shirt"
+  },
+  "cord-overshirt": {
+   "name": "Cord overshirt",
+   "price": 78,
+   "fabric": "corduroy",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Corduroy · Patch pockets",
+   "photo": "cord-overshirt"
+  },
+  "black-shirt": {
+   "name": "Black poplin shirt",
+   "price": 56,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton poplin · Slim fit",
+   "photo": "black-shirt"
+  },
+  "silk-blouse": {
+   "name": "Silk blouse",
+   "price": 88,
+   "fabric": "satin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Washed silk · Concealed placket",
+   "photo": "silk-blouse"
+  },
+  "resort-shirt": {
+   "name": "Resort shirt",
+   "price": 58,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Viscose · Palm print",
+   "photo": "resort-shirt"
+  },
+  "grandad-shirt": {
+   "name": "Grandad shirt",
+   "price": 56,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton · Band collar",
+   "photo": "grandad-shirt"
+  },
+  "gingham-shirt": {
+   "name": "Gingham shirt",
+   "price": 54,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton poplin · Small check",
+   "photo": "gingham-shirt"
+  },
+  "utility-shirt": {
+   "name": "Utility shirt",
+   "price": 66,
+   "fabric": "twill",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton twill · Flap pockets",
+   "photo": "utility-shirt"
+  },
+  "cable-sweater": {
+   "name": "Cable sweater",
+   "price": 96,
+   "fabric": "knit",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Chunky wool · Cable knit",
+   "photo": "cable-sweater"
+  },
+  "fisherman-sweater": {
+   "name": "Fisherman sweater",
+   "price": 92,
+   "fabric": "knit",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Wool · Fisherman rib",
+   "photo": "fisherman-sweater"
+  },
+  "cardigan": {
+   "name": "Cardigan",
+   "price": 84,
+   "fabric": "knit",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Lambswool · V-neck",
+   "photo": "cardigan"
+  },
+  "mock-neck": {
+   "name": "Mock neck",
+   "price": 78,
+   "fabric": "knit",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Merino · Fine gauge",
+   "photo": "mock-neck"
+  },
+  "stripe-sweater": {
+   "name": "Stripe sweater",
+   "price": 86,
+   "fabric": "knit",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton knit · Breton stripe",
+   "photo": "stripe-sweater"
+  },
+  "sweatshirt": {
+   "name": "Crew sweatshirt",
+   "price": 58,
+   "fabric": "fleece",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Loopback cotton · Crew neck",
+   "photo": "sweatshirt"
+  },
+  "half-zip": {
+   "name": "Half-zip sweater",
+   "price": 88,
+   "fabric": "knit",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Wool blend · Half zip",
+   "photo": "half-zip"
+  },
+  "sweater-vest": {
+   "name": "Sweater vest",
+   "price": 64,
+   "fabric": "knit",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Lambswool · Argyle",
+   "photo": "sweater-vest"
+  },
+  "turtleneck": {
+   "name": "Turtleneck",
+   "price": 82,
+   "fabric": "knit",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Rib wool · Fold-over collar",
+   "photo": "turtleneck"
+  },
+  "knit-polo": {
+   "name": "Knit polo",
+   "price": 68,
+   "fabric": "knit",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton knit · Short sleeve",
+   "photo": "knit-polo"
+  },
+  "track-jacket": {
+   "name": "Track jacket",
+   "price": 78,
+   "fabric": "tricot",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Recycled tricot · Zip front",
+   "photo": "track-jacket"
+  },
+  "denim-jacket": {
+   "name": "Denim jacket",
+   "price": 98,
+   "fabric": "denim",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "12 oz denim · Trucker",
+   "photo": "denim-jacket"
+  },
+  "bomber": {
+   "name": "Bomber jacket",
+   "price": 120,
+   "fabric": "nylon",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Nylon · Ribbed trims",
+   "photo": "bomber"
+  },
+  "chore-coat": {
+   "name": "Chore coat",
+   "price": 128,
+   "fabric": "twill",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton twill · Three pockets",
+   "photo": "chore-coat"
+  },
+  "quilted-jacket": {
+   "name": "Quilted jacket",
+   "price": 110,
+   "fabric": "nylon",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Diamond quilt · Snap front",
+   "photo": "quilted-jacket"
+  },
+  "windbreaker": {
+   "name": "Windbreaker",
+   "price": 96,
+   "fabric": "nylon",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Ripstop nylon · Colour block",
+   "photo": "windbreaker"
+  },
+  "cord-jacket": {
+   "name": "Cord jacket",
+   "price": 118,
+   "fabric": "corduroy",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Wide-wale corduroy · Patch pockets",
+   "photo": "cord-jacket"
+  },
+  "varsity-jacket": {
+   "name": "Varsity jacket",
+   "price": 160,
+   "fabric": "twill",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Wool body · Striped rib",
+   "photo": "varsity-jacket"
+  },
+  "harrington": {
+   "name": "Harrington jacket",
+   "price": 112,
+   "fabric": "twill",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton twill · Check lining",
+   "photo": "harrington"
+  },
+  "coach-jacket": {
+   "name": "Coach jacket",
+   "price": 88,
+   "fabric": "nylon",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Nylon · Snap front",
+   "photo": "coach-jacket"
+  },
+  "linen-blazer": {
+   "name": "Linen blazer",
+   "price": 140,
+   "fabric": "linen",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Linen · Unstructured",
+   "photo": "linen-blazer"
+  },
+  "wrap-dress": {
+   "name": "Wrap dress",
+   "price": 92,
+   "fabric": "chiffon",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Crepe · Wrap front",
+   "photo": "wrap-dress"
+  },
+  "shirt-dress": {
+   "name": "Shirt dress",
+   "price": 88,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton twill · Button front",
+   "photo": "shirt-dress"
+  },
+  "tshirt-dress": {
+   "name": "T-shirt dress",
+   "price": 54,
+   "fabric": "jersey",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton jersey · Knee length",
+   "photo": "tshirt-dress"
+  },
+  "sundress": {
+   "name": "Sundress",
+   "price": 74,
+   "fabric": "poplin",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Cotton · Tiered skirt",
+   "photo": "sundress"
+  },
+  "floral-maxi": {
+   "name": "Floral maxi",
+   "price": 110,
+   "fabric": "chiffon",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Georgette · Flutter sleeves",
+   "photo": "floral-maxi"
+  },
+  "linen-midi": {
+   "name": "Linen midi",
+   "price": 96,
+   "fabric": "linen",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Linen · Wide straps",
+   "photo": "linen-midi"
+  },
+  "knit-dress": {
+   "name": "Knit dress",
+   "price": 98,
+   "fabric": "knit",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Rib knit · Long sleeves",
+   "photo": "knit-dress"
+  },
+  "polka-dress": {
+   "name": "Polka dot dress",
+   "price": 86,
+   "fabric": "chiffon",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Crepe · Puff sleeves",
+   "photo": "polka-dress"
+  },
+  "smock-dress": {
+   "name": "Smock dress",
+   "price": 82,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton poplin · Puff sleeves",
+   "photo": "smock-dress"
+  },
+  "tiered-maxi": {
+   "name": "Tiered maxi",
+   "price": 104,
+   "fabric": "poplin",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Cotton voile · Thin straps",
+   "photo": "tiered-maxi"
+  },
+  "denim-pinafore": {
+   "name": "Denim pinafore",
+   "price": 78,
+   "fabric": "denim",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Denim · Bib front",
+   "photo": "denim-pinafore"
+  },
+  "sweater-dress": {
+   "name": "Sweater dress",
+   "price": 96,
+   "fabric": "knit",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Wool blend · Crew neck",
+   "photo": "sweater-dress"
+  },
+  "babydoll": {
+   "name": "Babydoll dress",
+   "price": 76,
+   "fabric": "chiffon",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Chiffon · Puff sleeves",
+   "photo": "babydoll"
+  },
+  "halter-dress": {
+   "name": "Halter dress",
+   "price": 98,
+   "fabric": "satin",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Satin · Halter neck",
+   "photo": "halter-dress"
+  },
+  "puff-mini": {
+   "name": "Puff sleeve mini",
+   "price": 72,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton poplin · Puff sleeves",
+   "photo": "puff-mini"
+  },
+  "velvet-dress": {
+   "name": "Velvet dress",
+   "price": 118,
+   "fabric": "velvet",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Velvet · Long sleeves",
+   "photo": "velvet-dress"
+  },
+  "satin-midi": {
+   "name": "Satin midi",
+   "price": 92,
+   "fabric": "satin",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Satin · Bias cut",
+   "photo": "satin-midi"
+  },
+  "broderie-dress": {
+   "name": "Broderie dress",
+   "price": 98,
+   "fabric": "poplin",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Broderie anglaise · Wide straps",
+   "photo": "broderie-dress"
+  },
+  "floral-midi": {
+   "name": "Floral midi",
+   "price": 94,
+   "fabric": "chiffon",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Crepe · Flutter sleeves",
+   "photo": "floral-midi"
+  },
+  "button-midi": {
+   "name": "Button midi",
+   "price": 96,
+   "fabric": "linen",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Linen · Button front",
+   "photo": "button-midi"
+  },
+  "knit-mini": {
+   "name": "Knit mini",
+   "price": 84,
+   "fabric": "knit",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Merino · Long sleeves",
+   "photo": "knit-mini"
+  },
+  "pleated-midi": {
+   "name": "Pleated midi skirt",
+   "price": 68,
+   "fabric": "chiffon",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Plissé · Elastic waist",
+   "photo": "pleated-midi"
+  },
+  "denim-mini": {
+   "name": "Denim mini",
+   "price": 54,
+   "fabric": "denim",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Denim · Front pockets",
+   "photo": "denim-mini"
+  },
+  "a-line-skirt": {
+   "name": "A-line skirt",
+   "price": 56,
+   "fabric": "poplin",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Cotton · Knee length",
+   "photo": "a-line-skirt"
+  },
+  "slip-skirt": {
+   "name": "Slip skirt",
+   "price": 64,
+   "fabric": "satin",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Satin · Bias cut",
+   "photo": "slip-skirt"
+  },
+  "tiered-skirt": {
+   "name": "Tiered maxi skirt",
+   "price": 72,
+   "fabric": "poplin",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Cotton · Tiered",
+   "photo": "tiered-skirt"
+  },
+  "wrap-skirt": {
+   "name": "Wrap skirt",
+   "price": 66,
+   "fabric": "chiffon",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Crepe · Floral",
+   "photo": "wrap-skirt"
+  },
+  "cord-mini": {
+   "name": "Cord mini",
+   "price": 52,
+   "fabric": "corduroy",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Corduroy · A-line",
+   "photo": "cord-mini"
+  },
+  "linen-skirt": {
+   "name": "Linen skirt",
+   "price": 62,
+   "fabric": "linen",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Linen · Midi",
+   "photo": "linen-skirt"
+  },
+  "plaid-skirt": {
+   "name": "Plaid skirt",
+   "price": 64,
+   "fabric": "twill",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Wool blend · Pleated",
+   "photo": "plaid-skirt"
+  },
+  "tennis-skirt": {
+   "name": "Tennis skirt",
+   "price": 44,
+   "fabric": "jersey",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Stretch jersey · Pleated",
+   "photo": "tennis-skirt"
+  },
+  "chinos": {
+   "name": "Chinos",
+   "price": 68,
+   "fabric": "twill",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Cotton twill · Straight leg",
+   "photo": "chinos"
+  },
+  "wide-trousers": {
+   "name": "Wide-leg trousers",
+   "price": 88,
+   "fabric": "twill",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Wool blend · Pleated",
+   "photo": "wide-trousers"
+  },
+  "cargo-pants": {
+   "name": "Cargo pants",
+   "price": 82,
+   "fabric": "twill",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Cotton ripstop · Side pockets",
+   "photo": "cargo-pants"
+  },
+  "linen-trousers": {
+   "name": "Linen trousers",
+   "price": 72,
+   "fabric": "linen",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Linen · Drawstring",
+   "photo": "linen-trousers"
+  },
+  "pleated-trousers": {
+   "name": "Pleated trousers",
+   "price": 96,
+   "fabric": "twill",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Wool · Front pleats",
+   "photo": "pleated-trousers"
+  },
+  "cord-trousers": {
+   "name": "Cord trousers",
+   "price": 84,
+   "fabric": "corduroy",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Corduroy · Straight leg",
+   "photo": "cord-trousers"
+  },
+  "carpenter-pants": {
+   "name": "Carpenter pants",
+   "price": 78,
+   "fabric": "twill",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Canvas · Hammer loop",
+   "photo": "carpenter-pants"
+  },
+  "black-jeans": {
+   "name": "Black jeans",
+   "price": 80,
+   "fabric": "denim",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Stretch denim · Slim",
+   "photo": "black-jeans"
+  },
+  "white-jeans": {
+   "name": "White jeans",
+   "price": 80,
+   "fabric": "denim",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Denim · Straight leg",
+   "photo": "white-jeans"
+  },
+  "culottes": {
+   "name": "Culottes",
+   "price": 66,
+   "fabric": "poplin",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Crepe · Cropped wide leg",
+   "photo": "culottes"
+  },
+  "paperbag-trousers": {
+   "name": "Paperbag trousers",
+   "price": 74,
+   "fabric": "linen",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Linen blend · Paperbag waist",
+   "photo": "paperbag-trousers"
+  },
+  "track-pants-green": {
+   "name": "Track pants, green",
+   "price": 64,
+   "fabric": "tricot",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Recycled tricot · Tapered, cuffed",
+   "photo": "track-pants-green"
+  },
+  "track-pants-burgundy": {
+   "name": "Track pants, burgundy",
+   "price": 64,
+   "fabric": "tricot",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Recycled tricot · Tapered, cuffed",
+   "photo": "track-pants-burgundy"
+  },
+  "track-jacket-green": {
+   "name": "Track jacket, green",
+   "price": 78,
+   "fabric": "tricot",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Recycled tricot · Zip front",
+   "photo": "track-jacket-green"
+  },
+  "fleece-joggers": {
+   "name": "Fleece joggers",
+   "price": 58,
+   "fabric": "fleece",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Brushed fleece · Cuffed",
+   "photo": "fleece-joggers"
+  },
+  "sweatpants": {
+   "name": "Sweatpants",
+   "price": 56,
+   "fabric": "fleece",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Loopback cotton · Drawcord",
+   "photo": "sweatpants"
+  },
+  "nylon-track-pants": {
+   "name": "Nylon track pants",
+   "price": 72,
+   "fabric": "nylon",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Crinkle nylon · Toggle hems",
+   "photo": "nylon-track-pants"
+  },
+  "wide-track-pants": {
+   "name": "Wide track pants",
+   "price": 68,
+   "fabric": "tricot",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Tricot · Single stripe",
+   "photo": "wide-track-pants"
+  },
+  "warmup-jacket": {
+   "name": "Warm-up jacket",
+   "price": 84,
+   "fabric": "nylon",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Nylon · Colour block",
+   "photo": "warmup-jacket"
+  },
+  "track-shorts": {
+   "name": "Track shorts",
+   "price": 42,
+   "fabric": "tricot",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Tricot · Side stripes",
+   "photo": "track-shorts"
+  },
+  "denim-shorts": {
+   "name": "Denim shorts",
+   "price": 48,
+   "fabric": "denim",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Denim · Rolled hem",
+   "photo": "denim-shorts"
+  },
+  "chino-shorts": {
+   "name": "Chino shorts",
+   "price": 46,
+   "fabric": "twill",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Cotton twill · 7 inch",
+   "photo": "chino-shorts"
+  },
+  "linen-shorts": {
+   "name": "Linen shorts",
+   "price": 44,
+   "fabric": "linen",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Linen · Drawstring",
+   "photo": "linen-shorts"
+  },
+  "running-shorts": {
+   "name": "Running shorts",
+   "price": 38,
+   "fabric": "nylon",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Lightweight nylon · Split hem",
+   "photo": "running-shorts"
+  },
+  "cargo-shorts": {
+   "name": "Cargo shorts",
+   "price": 52,
+   "fabric": "twill",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Cotton twill · Side pockets",
+   "photo": "cargo-shorts"
+  },
+  "board-shorts": {
+   "name": "Board shorts",
+   "price": 48,
+   "fabric": "nylon",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Quick-dry · Wave print",
+   "photo": "board-shorts"
+  },
+  "bermuda-shorts": {
+   "name": "Bermuda shorts",
+   "price": 58,
+   "fabric": "twill",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Wool blend · Tailored",
+   "photo": "bermuda-shorts"
+  },
+  "sweat-shorts": {
+   "name": "Sweat shorts",
+   "price": 40,
+   "fabric": "fleece",
+   "hold": "clips",
+   "hanger": "clip",
+   "tag": "Fleece · Drawcord",
+   "photo": "sweat-shorts"
+  },
+  "rib-tank": {
+   "name": "Rib tank",
+   "price": 28,
+   "fabric": "jersey",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Rib cotton · Fitted",
+   "photo": "rib-tank"
+  },
+  "satin-cami": {
+   "name": "Satin cami",
+   "price": 48,
+   "fabric": "satin",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Satin · Thin straps",
+   "photo": "satin-cami"
+  },
+  "linen-tank": {
+   "name": "Linen tank",
+   "price": 42,
+   "fabric": "linen",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Linen · Relaxed",
+   "photo": "linen-tank"
+  },
+  "racer-tank": {
+   "name": "Racer tank",
+   "price": 26,
+   "fabric": "jersey",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Cotton jersey · Racerback",
+   "photo": "racer-tank"
+  },
+  "halter-top": {
+   "name": "Halter top",
+   "price": 44,
+   "fabric": "knit",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Knit · Halter neck",
+   "photo": "halter-top"
+  },
+  "crop-top": {
+   "name": "Crop top",
+   "price": 32,
+   "fabric": "jersey",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Stretch jersey · Cropped",
+   "photo": "crop-top"
+  },
+  "peplum-top": {
+   "name": "Peplum top",
+   "price": 52,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton poplin · Peplum",
+   "photo": "peplum-top"
+  },
+  "broderie-top": {
+   "name": "Broderie top",
+   "price": 54,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Broderie anglaise · Short sleeves",
+   "photo": "broderie-top"
+  },
+  "knit-vest": {
+   "name": "Knit vest",
+   "price": 58,
+   "fabric": "knit",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Cotton knit · Buttoned",
+   "photo": "knit-vest"
+  },
+  "cotton-kurta": {
+   "name": "Cotton kurta",
+   "price": 48,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton · Mandarin collar",
+   "photo": "cotton-kurta"
+  },
+  "block-print-kurta": {
+   "name": "Block print kurta",
+   "price": 56,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Hand block print · Three-quarter sleeves",
+   "photo": "block-print-kurta"
+  },
+  "chikankari-kurta": {
+   "name": "Chikankari kurta",
+   "price": 72,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton · Hand embroidery",
+   "photo": "chikankari-kurta"
+  },
+  "short-kurta": {
+   "name": "Short kurta",
+   "price": 42,
+   "fabric": "poplin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Cotton · Mandarin collar",
+   "photo": "short-kurta"
+  },
+  "nehru-jacket": {
+   "name": "Nehru jacket",
+   "price": 68,
+   "fabric": "twill",
+   "hold": "straps",
+   "hanger": "wood",
+   "tag": "Textured cotton · Mandarin collar",
+   "photo": "nehru-jacket"
+  },
+  "silk-kurta": {
+   "name": "Silk kurta",
+   "price": 88,
+   "fabric": "satin",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Raw silk · Long sleeves",
+   "photo": "silk-kurta"
+  },
+  "anarkali": {
+   "name": "Anarkali",
+   "price": 98,
+   "fabric": "chiffon",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Georgette · Flared",
+   "photo": "anarkali"
+  },
+  "linen-kurta": {
+   "name": "Linen kurta",
+   "price": 58,
+   "fabric": "linen",
+   "hold": "shoulders",
+   "hanger": "wood",
+   "tag": "Linen · Long sleeves",
+   "photo": "linen-kurta"
+  }
+ }
+}

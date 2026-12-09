@@ -1,0 +1,211 @@
+// Cloth Room on Squarespace: the night rack, its controls and the gift-wrap checkout, mounted into
+// <div id="cloth-room" data-category="dresses"></div> (a Code Block) by the site's header injection:
+//   <script type="module" src="https://jrkrishh.github.io/cloth-room/site.js"></script>
+// On Squarespace, Add to bag also puts the product in the store's cart (each product's page is
+// /shop/p/<catalog id>), and after the wrap and the label, Checkout opens Squarespace's own checkout,
+// where the shopper gives their address, phone and payment.
+const root = document.getElementById('cloth-room');
+const SQS = !!(window.Static && window.Static.SQUARESPACE_CONTEXT);
+const SHOP = (root && root.dataset.shop) || '/shop';
+
+const CSS = `
+  body.cr-on { overflow: hidden; background: #0e0c0a; }
+  .cr { --cr-top: 90px; color: #efe7da; font: 400 16px/1.6 Manrope, sans-serif; }
+  .cr-scene { position: fixed; inset: 0; z-index: 0; background: #0e0c0a; }
+  .cr .mono { font: 500 11px/1.5 "IBM Plex Mono", monospace; letter-spacing: .18em; text-transform: uppercase; }
+  .cr-cats { position: fixed; top: var(--cr-top); left: 36px; right: 36px; z-index: 2; display: flex; gap: 28px; overflow-x: auto; scrollbar-width: none; justify-content: center; }
+  .cr-cats::-webkit-scrollbar { display: none; }
+  .cr-cats button { all: unset; cursor: pointer; white-space: nowrap; padding: 4px 0; opacity: .55; border-bottom: 1px solid transparent; transition: opacity .3s, border-color .3s; }
+  .cr-cats button:hover { opacity: .85; }
+  .cr-cats button.on { opacity: 1; border-bottom-color: #c9733f; }
+  .cr-cats button:focus-visible { outline: 1px solid #c9733f; outline-offset: 4px; }
+  .cr-hero { position: fixed; left: 36px; bottom: 44px; z-index: 2; max-width: 560px; pointer-events: none; }
+  .cr-hero h1 { font: 330 clamp(40px, 5vw, 80px)/.98 Fraunces, serif; font-variation-settings: "SOFT" 70; margin: 14px 0 0; letter-spacing: -.01em; color: #efe7da; }
+  .cr-tag { position: fixed; right: 36px; bottom: 44px; z-index: 2; text-align: right; }
+  .cr-tag .name { font: 380 34px/1 Fraunces, serif; margin: 8px 0 10px; }
+  .cr-tag .price { font: 380 26px/1 Fraunces, serif; margin-right: 14px; }
+  .cr-btn { border: 1px solid rgba(239,231,218,.35); background: transparent; color: #efe7da; border-radius: 999px; padding: 11px 18px; font: 600 13px Manrope, sans-serif; cursor: pointer; }
+  .cr-btn.solid { background: #efe7da; color: #0e0c0a; border-color: #efe7da; }
+  .cr-btn:disabled { opacity: .55; cursor: default; }
+  .cr-tag .cr-btn + .cr-btn { margin-left: 8px; }
+  .cr-nav { position: fixed; right: 36px; top: 50%; z-index: 2; display: grid; gap: 10px; }
+  .cr-count { text-align: center; opacity: .7; letter-spacing: .12em; }
+  .cr-hero, .cr-tag, .cr-nav, .cr-cats { transition: opacity .6s ease; }
+  body.cr-wrapping .cr-hero, body.cr-wrapping .cr-tag, body.cr-wrapping .cr-nav, body.cr-wrapping .cr-cats { opacity: 0; pointer-events: none; }
+  body.cr-wrapping #header, body.cr-wrapping header.header { opacity: 0; pointer-events: none; transition: opacity .6s ease; }
+  .cr-thanks { position: fixed; inset: 0; z-index: 3; display: grid; place-content: center; text-align: center; pointer-events: none; padding: 0 24px;
+               background: radial-gradient(closest-side, rgba(14,12,10,.55), rgba(14,12,10,0)); opacity: 0; transition: opacity .6s ease; }
+  .cr-thanks.on { opacity: 1; }
+  .cr-thanks .t1 { font: 340 clamp(40px, 6vw, 92px)/1 Fraunces, serif; font-variation-settings: "SOFT" 80; margin-bottom: 14px; }
+  .cr-thanks .dot { color: #c9733f; }
+  .cr-label[hidden] { display: none; }
+  .cr-label .lab-in { position: fixed; z-index: 4; opacity: 0; border: 0; padding: 0; margin: 0; font-size: 16px; cursor: text; }
+  .cr-label .hint, .cr-label .done { position: fixed; z-index: 4; transform: translateX(-50%); white-space: nowrap; }
+  .cr-label .hint { opacity: .8; }
+  .cr-label .done { background: #1d2a56; border-color: #1d2a56; color: #f7f3ec; }
+  @media (max-width: 760px) {
+    .cr-cats { left: 22px; right: 22px; gap: 22px; justify-content: flex-start; }
+    .cr-hero { left: 22px; bottom: 150px; } .cr-hero h1 { font-size: 40px; }
+    .cr-tag { right: 22px; left: 22px; bottom: 28px; } .cr-nav { right: 22px; }
+  }
+`;
+
+const HTML = `
+  <div class="cr-scene" data-rack></div>
+  <nav class="mono cr-cats" aria-label="Categories"></nav>
+  <div class="cr-hero"><div class="mono">New on the rail · Winter 26</div><h1>See how it moves before you buy it.</h1></div>
+  <div class="cr-tag"><div class="mono" data-f="fabric"></div><div class="name" data-f="name"></div><span class="price" data-f="price"></span><button class="cr-btn solid" data-f="add">Add to bag</button><button class="cr-btn" data-f="checkout" hidden>Checkout</button></div>
+  <div class="cr-nav"><button class="cr-btn" data-f="prev" aria-label="Previous">←</button><button class="cr-btn" data-f="next" aria-label="Next">→</button><div class="mono cr-count" data-f="count"></div></div>
+  <div class="cr-thanks" aria-live="polite"><div class="t1"><span data-f="thanksT">Wrapped</span><span class="dot">.</span></div><div class="mono">Next: delivery and payment</div></div>
+  <div class="cr-label" data-f="labelUI" hidden><div class="mono hint" data-f="labHint">Write on the label</div><input class="lab-in" data-f="labFor" maxlength="24" autocomplete="off" enterkeyhint="next" aria-label="Who it is for"><input class="lab-in" data-f="labNote" maxlength="32" autocomplete="off" enterkeyhint="done" aria-label="A short note"><button class="cr-btn solid done" data-f="labDone">Done</button></div>
+`;
+
+// ------------------------------------------------------------ Squarespace ---
+// The store's item id for a product, from its page's JSON view (fetched once per product).
+const itemIds = new Map();
+function itemId(id) {
+  if (!itemIds.has(id)) {
+    itemIds.set(id, fetch(`${SHOP}/p/${id}?format=json`, { credentials: 'same-origin' })
+      .then((r) => { if (!r.ok) throw new Error(`no product page for ${id} (${r.status})`); return r.json(); })
+      .then((j) => j.item.id)
+      .catch((e) => { itemIds.delete(id); throw e; }));
+  }
+  return itemIds.get(id);
+}
+const crumb = () => decodeURIComponent((document.cookie.match(/(?:^|;\s*)crumb=([^;]+)/) || [])[1] || '');
+// put one of the product in the cart (the endpoint Squarespace's own Add to Cart buttons use)
+async function addToCart(id) {
+  const r = await fetch(`/api/commerce/shopping-cart/entries?crumb=${encodeURIComponent(crumb())}`, {
+    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ itemId: await itemId(id), sku: null, additionalFields: 'null' }),
+  });
+  if (!r.ok) throw new Error(`cart: ${r.status}`);
+  const cart = await r.json();
+  // the header's cart count is not told by this endpoint: set it here
+  const n = (cart.shoppingCart || cart).totalQuantity;
+  if (Number.isFinite(n)) for (const q of document.querySelectorAll('.header-actions-action--cart .cart-quantity, .icon-cart-quantity')) q.textContent = n;
+  return cart;
+}
+
+// ------------------------------------------------------------------ mount ---
+async function mount(el) {
+  const fonts = document.createElement('link');
+  fonts.rel = 'stylesheet';
+  fonts.href = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,50..100&family=Manrope:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Caveat:wght@500&display=swap';
+  document.head.append(fonts, Object.assign(document.createElement('style'), { textContent: CSS }));
+  el.classList.add('cr');
+  el.innerHTML = HTML;
+  el.querySelector('.cr-scene').dataset.category = el.dataset.category || 'dresses';
+  if (el.dataset.product) el.querySelector('.cr-scene').dataset.product = el.dataset.product;
+  document.body.classList.add('cr-on');
+  const head = document.querySelector('#header, header.header');
+  if (head) el.style.setProperty('--cr-top', `${head.getBoundingClientRect().height + 12}px`);
+  const $ = (f) => el.querySelector(`[data-f="${f}"]`);
+  const cats = el.querySelector('.cr-cats');
+
+  await import('./rack.js');                        // mounts every [data-rack] it finds
+  const rack = el.querySelector('.cr-scene').rack;
+  if (!rack) return;
+
+  function markCategory() {
+    if (!cats.children.length) {
+      cats.replaceChildren(...rack.categories.map((c) => {
+        const b = document.createElement('button');
+        b.textContent = c.name; b.dataset.id = c.id;
+        b.onclick = () => rack.setCategory(c.id);
+        return b;
+      }));
+    }
+    for (const b of cats.children) b.classList.toggle('on', b.dataset.id === rack.category);
+  }
+  function showFocus() {
+    const p = rack.products[rack.focus];
+    if (!p) return;
+    $('name').textContent = p.name;
+    $('fabric').textContent = p.tag || '';
+    $('price').textContent = `$${p.price}`;
+    $('count').textContent = `${rack.order.indexOf(rack.focus) + 1} / ${rack.order.length}`;
+  }
+  const move = (d) => {
+    const i = rack.order.indexOf(rack.focus) + d;
+    if (rack.category && i >= 0 && i < rack.order.length) rack.setFocus(i);
+  };
+  el.addEventListener('rackcategory', markCategory);
+  el.addEventListener('rackfocus', showFocus);
+  if (rack.category) { markCategory(); showFocus(); }
+
+  $('add').onclick = async () => {
+    $('add').disabled = true;
+    const id = rack.focus;
+    try {
+      const ok = await rack.addToBag();
+      if (ok && SQS) await addToCart(id).catch((e) => console.warn('cloth room: not added to the cart', e));
+    } finally { $('add').disabled = false; }
+  };
+  el.addEventListener('rackbag', (e) => { $('checkout').hidden = !e.detail.count; });
+
+  // the label: once the bag is wrapped, the shopper writes who it is for and a short note on it; the
+  // writing is drawn on the bag (the inputs are unseen, over its lines)
+  const ins = [$('labFor'), $('labNote')];
+  function placeLabel() {
+    const r = rack.labelLines();
+    ins.forEach((inp, i) => Object.assign(inp.style, { left: `${r.lines[i].x}px`, top: `${r.lines[i].y}px`, width: `${r.lines[i].w}px`, height: `${r.lines[i].h}px` }));
+    Object.assign($('labDone').style, { left: `${r.box.x + r.box.w / 2}px`, top: `${r.box.y + r.box.h + 16}px` });
+    Object.assign($('labHint').style, { left: `${r.box.x + r.box.w / 2}px`, top: `${r.box.y + r.box.h + 16 + $('labDone').offsetHeight + 14}px` });
+  }
+  function writeLabel() {
+    const a = ins.indexOf(document.activeElement);
+    rack.writeLabel(ins.map((i) => i.value), a, a >= 0 ? ins[a].selectionStart : 0);
+  }
+  for (const inp of ins) for (const ev of ['input', 'focus', 'blur', 'keyup', 'pointerup']) inp.addEventListener(ev, writeLabel);
+  document.addEventListener('selectionchange', () => { if (ins.includes(document.activeElement)) writeLabel(); });
+  function labelDone() {
+    $('labelUI').hidden = true;
+    removeEventListener('resize', placeLabel);
+    rack.labelDone();
+  }
+  ins[0].addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ins[1].focus(); } });
+  ins[1].addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); labelDone(); } });
+  $('labDone').onclick = labelDone;
+  el.addEventListener('racklabel', () => {
+    for (const i of ins) i.value = '';
+    $('labHint').textContent = matchMedia('(pointer: coarse)').matches ? 'Tap the label to write' : 'Write on the label';
+    $('labelUI').hidden = false;
+    placeLabel();
+    addEventListener('resize', placeLabel);
+    ins[0].focus();
+    writeLabel();
+  });
+
+  // checkout: the page steps aside while the bag is wrapped, labelled and handed over; then (on
+  // Squarespace) its own checkout takes delivery and payment
+  async function checkout() {
+    if (!rack.bagCount) return;
+    for (const f of ['add', 'checkout']) $(f).disabled = true;
+    document.body.classList.add('cr-wrapping');
+    let ok = false;
+    try {
+      ok = await rack.checkout();
+      if (ok) {
+        const name = ins[0].value.trim();
+        $('thanksT').textContent = name ? `Wrapped for ${name}` : 'Wrapped';
+        el.querySelector('.cr-thanks').classList.add('on');
+        if (SQS) setTimeout(() => { location.href = '/cart'; }, 1400);
+        else setTimeout(() => { el.querySelector('.cr-thanks').classList.remove('on'); document.body.classList.remove('cr-wrapping'); }, 2600);
+      }
+    } finally {
+      if (!ok) document.body.classList.remove('cr-wrapping');
+      for (const f of ['add', 'checkout']) $(f).disabled = false;
+    }
+  }
+  $('checkout').onclick = checkout;
+  $('prev').onclick = () => move(-1);
+  $('next').onclick = () => move(1);
+  addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('input, textarea, [contenteditable]')) return;
+    if (e.key === 'ArrowLeft') move(-1);
+    if (e.key === 'ArrowRight') move(1);
+  });
+}
+
+if (root && window.top === window.self) mount(root);   // not inside the editor's preview frame

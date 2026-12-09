@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloth Room · night rack (look development)</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,50..100&family=Manrope:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Caveat:wght@500&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #0e0c0a; color: #efe7da; font: 400 16px/1.6 Manrope, sans-serif; overflow: hidden; }
+  .scene { position: fixed; inset: 0; }
+  .mono { font: 500 11px/1.5 "IBM Plex Mono", monospace; letter-spacing: .18em; text-transform: uppercase; }
+  header { position: fixed; inset: 0 0 auto 0; display: flex; align-items: center; gap: 28px; padding: 26px 36px; z-index: 2; pointer-events: none; }
+  .logo { font: 400 26px/1 Fraunces, serif; font-variation-settings: "SOFT" 100; flex: none; }
+  .logo span { color: #c9733f; }
+  /* categories: one rail each; scrolls sideways when they do not fit */
+  .cats { position: relative; margin-left: auto; display: flex; gap: 28px; min-width: 0; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
+  .cats::-webkit-scrollbar { display: none; }
+  .cats button { all: unset; cursor: pointer; white-space: nowrap; padding: 4px 0; opacity: .55; border-bottom: 1px solid transparent; transition: opacity .3s, border-color .3s; }
+  .cats button:hover { opacity: .85; }
+  .cats button.on { opacity: 1; border-bottom-color: #c9733f; }
+  .cats button:focus-visible { outline: 1px solid #c9733f; outline-offset: 4px; }
+  .bag { all: unset; flex: none; opacity: .8; pointer-events: auto; cursor: pointer; }
+  .bag:disabled { cursor: default; }
+  .bag:focus-visible { outline: 1px solid #c9733f; outline-offset: 4px; }
+  @media (max-width: 760px) {   /* phones: the categories get a row of their own under the logo */
+    header { flex-wrap: wrap; row-gap: 14px; padding: 20px 22px; }
+    .cats { order: 3; flex: 1 0 100%; margin-left: 0; gap: 22px; }
+    .bag { margin-left: auto; }
+  }
+  .hero { position: fixed; left: 36px; bottom: 44px; z-index: 2; max-width: 560px; pointer-events: none; }
+  .hero h1 { font: 330 clamp(44px, 5.4vw, 84px)/.98 Fraunces, serif; font-variation-settings: "SOFT" 70; margin: 14px 0 0; letter-spacing: -.01em; }
+  .tag { position: fixed; right: 36px; bottom: 44px; z-index: 2; text-align: right; }
+  .hero, .tag, .nav, header { transition: opacity .6s ease; }
+  body.wrapping .hero, body.wrapping .tag, body.wrapping .nav, body.wrapping header { opacity: 0; pointer-events: none; }   /* the wrap has the stage */
+  body.wrapping .cats, body.wrapping .bag { pointer-events: none; }
+  .tag .name { font: 380 34px/1 Fraunces, serif; margin: 8px 0 10px; }
+  .tag .price { font: 380 26px/1 Fraunces, serif; margin-right: 14px; }
+  .btn { border: 1px solid rgba(239,231,218,.35); background: transparent; color: #efe7da; border-radius: 999px; padding: 11px 18px; font: 600 13px Manrope, sans-serif; cursor: pointer; }
+  .btn.solid { background: #efe7da; color: #0e0c0a; border-color: #efe7da; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .bag.pulse { animation: bagpulse .7s ease; }
+  @keyframes bagpulse { 0% { color: #e0874d; opacity: 1; } 100% { color: #efe7da; } }
+  .nav { position: fixed; right: 36px; top: 50%; z-index: 2; display: grid; gap: 10px; }
+  .count { text-align: center; opacity: .7; letter-spacing: .12em; }
+  .tag .btn + .btn { margin-left: 8px; }
+  /* after checkout: a thank-you card over the darkened boutique */
+  .thanks { position: fixed; inset: 0; z-index: 3; display: grid; place-content: center; text-align: center; pointer-events: none;
+            background: radial-gradient(closest-side, rgba(14,12,10,.55), rgba(14,12,10,0)); opacity: 0; transition: opacity .6s ease; }
+  .thanks.on { opacity: 1; }
+  .thanks .t1 { font: 340 clamp(44px, 6vw, 92px)/1 Fraunces, serif; font-variation-settings: "SOFT" 80; margin-bottom: 14px; }
+  .thanks .t1 .dot { color: #c9733f; }
+  /* checkout label: the shopper writes on the bag; the inputs lie unseen over the label's lines and the
+     writing is drawn on the label itself */
+  .label-ui[hidden] { display: none; }
+  .label-ui .lab-in { position: fixed; z-index: 4; opacity: 0; border: 0; padding: 0; margin: 0; font-size: 16px; cursor: text; }
+  .label-ui .hint, .label-ui .done { position: fixed; z-index: 4; transform: translateX(-50%); white-space: nowrap; }
+  .label-ui .hint { opacity: .8; }
+  .label-ui .done { background: #1d2a56; border-color: #1d2a56; color: #f7f3ec; }   /* the pen's ink: it shows on the cream bag */
+</style>
+</head>
+<body>
+<div class="scene" data-rack data-product="gingham-dress"></div>
+<header><span class="logo">Cloth Room<span>.</span></span><nav class="mono cats" id="cats" aria-label="Categories"></nav><button class="mono bag" id="bag" title="Checkout">Bag (0)</button></header>
+<div class="hero"><div class="mono">New on the rail · Winter 26</div><h1>See how it moves before you buy it.</h1></div>
+<div class="tag"><div class="mono" id="fabric">Cotton poplin · A-line midi</div><div class="name" id="name">Gingham dress</div><span class="price" id="price">$86</span><button class="btn solid" id="add">Add to bag</button><button class="btn" id="checkout" hidden>Checkout</button></div>
+<div class="thanks" id="thanks" aria-live="polite"><div class="t1"><span id="thanksT">Wrapped</span><span class="dot">.</span></div><div class="mono">Next: delivery and payment</div></div>
+<div class="label-ui" id="labelUI" hidden><div class="mono hint" id="labHint">Write on the label</div><input class="lab-in" id="labFor" maxlength="24" autocomplete="off" enterkeyhint="next" aria-label="Who it is for"><input class="lab-in" id="labNote" maxlength="32" autocomplete="off" enterkeyhint="done" aria-label="A short note"><button class="btn solid done" id="labDone">Done</button></div>
+<div class="nav"><button class="btn" id="prev" aria-label="Previous">←</button><button class="btn" id="next" aria-label="Next">→</button><div class="mono count" id="count">1 / 2</div></div>
+<script type="module">
+  import './rack.js';
+  const $ = (id) => document.getElementById(id);
+  const cats = $('cats');
+
+  // the category bar, from the catalog the rack loaded
+  function fillBar() {
+    cats.replaceChildren(...window.rack.categories.map((c) => {
+      const b = document.createElement('button');
+      b.textContent = c.name;
+      b.dataset.id = c.id;
+      b.onclick = () => window.rack.setCategory(c.id);
+      return b;
+    }));
+  }
+  function markCategory() {
+    if (!cats.children.length) fillBar();
+    for (const b of cats.children) b.classList.toggle('on', b.dataset.id === window.rack.category);
+    const on = cats.querySelector('.on');
+    if (on && (on.offsetLeft < cats.scrollLeft || on.offsetLeft + on.offsetWidth > cats.scrollLeft + cats.clientWidth)) {
+      cats.scrollTo({ left: on.offsetLeft - (cats.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
+    }
+  }
+  // the product tag and the n / N counter follow the rack
+  function showFocus() {
+    const r = window.rack, id = r.focus, p = r.products[id];
+    if (!p) return;
+    $('name').textContent = p.name;
+    $('fabric').textContent = p.tag || '';
+    $('price').textContent = '$' + p.price;
+    $('count').textContent = `${r.order.indexOf(id) + 1} / ${r.order.length}`;
+  }
+  const move = (d) => {
+    const r = window.rack;
+    if (!r || !r.category) return;
+    const i = r.order.indexOf(r.focus) + d;
+    if (i >= 0 && i < r.order.length) r.setFocus(i);
+  };
+  document.addEventListener('rackcategory', markCategory);
+  document.addEventListener('rackfocus', showFocus);
+  // add to bag: the garment in focus is folded into the bag; the count follows
+  $('add').onclick = async () => {
+    $('add').disabled = true;
+    try { await window.rack.addToBag(); } finally { $('add').disabled = false; }
+  };
+  document.addEventListener('rackbag', (e) => {
+    const b = $('bag');
+    b.textContent = `Bag (${e.detail.count})`;
+    b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
+    $('checkout').hidden = !e.detail.count;
+  });
+  // checkout: the page steps aside while the bag is gift-wrapped and handed over, then a thank-you
+  async function checkout() {
+    if (!window.rack.bagCount) return;
+    for (const id of ['add', 'checkout', 'bag']) $(id).disabled = true;
+    document.body.classList.add('wrapping');
+    let ok = false;
+    try {
+      ok = await window.rack.checkout();
+      if (ok) {
+        const name = $('labFor').value.trim();
+        $('thanksT').textContent = name ? `Wrapped for ${name}` : 'Wrapped';
+        $('thanks').classList.add('on');
+        setTimeout(() => { $('thanks').classList.remove('on'); document.body.classList.remove('wrapping'); }, 2600);
+      }
+    } finally {
+      if (!ok) document.body.classList.remove('wrapping');
+      for (const id of ['add', 'checkout', 'bag']) $(id).disabled = false;
+    }
+  }
+  // the label: once the bag is wrapped, the shopper writes who it is for and a short note on it; the
+  // writing is drawn on the bag (the inputs are unseen, over its lines)
+  const ins = [$('labFor'), $('labNote')];
+  function placeLabel() {
+    const r = window.rack.labelLines();
+    ins.forEach((inp, i) => Object.assign(inp.style, { left: `${r.lines[i].x}px`, top: `${r.lines[i].y}px`, width: `${r.lines[i].w}px`, height: `${r.lines[i].h}px` }));
+    Object.assign($('labDone').style, { left: `${r.box.x + r.box.w / 2}px`, top: `${r.box.y + r.box.h + 16}px` });
+    Object.assign($('labHint').style, { left: `${r.box.x + r.box.w / 2}px`, top: `${r.box.y + r.box.h + 16 + $('labDone').offsetHeight + 14}px` });
+  }
+  function writeLabel() {
+    const a = ins.indexOf(document.activeElement);
+    window.rack.writeLabel(ins.map((i) => i.value), a, a >= 0 ? ins[a].selectionStart : 0);
+  }
+  for (const inp of ins) for (const ev of ['input', 'focus', 'blur', 'keyup', 'pointerup']) inp.addEventListener(ev, writeLabel);
+  document.addEventListener('selectionchange', () => { if (ins.includes(document.activeElement)) writeLabel(); });
+  function labelDone() {
+    $('labelUI').hidden = true;
+    removeEventListener('resize', placeLabel);
+    window.rack.labelDone();
+  }
+  ins[0].addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ins[1].focus(); } });
+  ins[1].addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); labelDone(); } });
+  $('labDone').onclick = labelDone;
+  document.addEventListener('racklabel', () => {
+    for (const i of ins) i.value = '';
+    $('labHint').textContent = matchMedia('(pointer: coarse)').matches ? 'Tap the label to write' : 'Write on the label';
+    $('labelUI').hidden = false;
+    placeLabel();
+    addEventListener('resize', placeLabel);
+    ins[0].focus();
+    writeLabel();
+  });
+  $('checkout').onclick = checkout;
+  $('bag').onclick = checkout;
+  $('prev').onclick = () => move(-1);
+  $('next').onclick = () => move(1);
+  addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('input')) return;   // writing on the label
+    if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1);
+  });
+</script>
+</body>
+</html>

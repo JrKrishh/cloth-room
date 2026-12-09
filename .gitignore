@@ -1,0 +1,16 @@
+# Published: only what the browser needs. The photo pipeline, raw photos, QA and films stay local.
+/*
+!/.gitignore
+!/README.md
+!/rack.html
+!/rack.js
+!/bag.js
+!/garment.js
+!/site.js
+!/site-test.html
+!/assets/
+/assets/*
+!/assets/catalog.json
+!/assets/CREDITS.md
+!/assets/garments/
+!/assets/shop/
