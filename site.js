@@ -446,4 +446,11 @@ if (SQS && !root) {
     try { sessionStorage.setItem('cr-wrap', String(Date.now())); } catch (err) { /* no note: the rail opens with its bag filled */ }
     location.href = RAIL;   // (no #wrap: with one, the editor's preview loads the page twice and the second has no note)
   }, true);
+  // the empty cart's "Continue Shopping" (to the home page) and a product page's "Shop" crumb (to the
+  // grid, hidden from the menus) open the rail; set as they are pressed or focused, so a new tab gets it too
+  const toRail = (e) => {
+    const a = e.target.closest && e.target.closest('#sqs-cart-root a[href="/"], a[href="/shop"]');
+    if (a) a.href = RAIL;
+  };
+  for (const ev of ['pointerdown', 'focusin']) document.addEventListener(ev, toRail, true);
 }
