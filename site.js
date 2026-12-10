@@ -17,12 +17,14 @@ if (!root && marker) {
 const SQS = !!(window.Static && window.Static.SQUARESPACE_CONTEXT);
 const SHOP = (root && root.dataset.shop) || '/shop';
 // the cart page's Checkout asked for the wrap: a note in this tab's session storage (a #wrap in the
-// address is also read, but Squarespace's page scripts can clean the address before this runs)
+// address is also read, but Squarespace's page scripts can clean the address before this runs). The
+// note stays until the wrap starts: the editor's preview loads a page that a script opened twice
 const WRAP_ASKED = (() => {
   let at = 0;
-  try { at = Number(sessionStorage.getItem('cr-wrap')) || 0; sessionStorage.removeItem('cr-wrap'); } catch (e) { /* storage off */ }
+  try { at = Number(sessionStorage.getItem('cr-wrap')) || 0; } catch (e) { /* storage off */ }
   return !!root && (location.hash === '#wrap' || Date.now() - at < 60000);
 })();
+const wrapTaken = () => { try { sessionStorage.removeItem('cr-wrap'); } catch (e) { /* storage off */ } };
 if (WRAP_ASKED && location.hash === '#wrap') history.replaceState(null, '', location.pathname + location.search);
 const SECTION = root && root.closest('section');   // the page section it was put in, if any
 
@@ -71,6 +73,7 @@ const CSS = `
   body.cr-wrapping #header, body.cr-wrapping header.header { opacity: 0; pointer-events: none; transition: opacity .6s ease; }
   body.cr-on:not(.sqs-edit-mode-active) #header, body.cr-on:not(.sqs-edit-mode-active) #header a { color: #efe7da !important; }   /* light over the dark room */
   body.cr-on:not(.sqs-edit-mode-active) #header svg { stroke: #efe7da !important; }
+  body.cr-on:not(.sqs-edit-mode-active) .sqs-empty-section { display: none; }   /* the editor's "Empty Page" note, over the rail in the owner's preview */
   .cr-thanks { position: fixed; inset: 0; z-index: 3; display: grid; place-content: center; text-align: center; pointer-events: none; padding: 0 24px;
                background: radial-gradient(closest-side, rgba(14,12,10,.55), rgba(14,12,10,0)); opacity: 0; transition: opacity .6s ease; }
   .cr-thanks.on { opacity: 1; }
@@ -325,7 +328,11 @@ async function mount(el) {
   const railLit = () => new Promise((res) => { const f = () => (rack.stats().litMs !== null ? res() : setTimeout(f, 150)); f(); });
   if (SQS) {
     cartPieces().then((list) => rack.restoreBag(list))
-      .then(() => { if (wrapAsked && rack.bagCount) return railLit().then(() => checkout()); })
+      .then(() => {
+        if (!wrapAsked) return;
+        if (!rack.bagCount) { wrapTaken(); return; }
+        return railLit().then(() => { wrapTaken(); return checkout(); });
+      })
       .catch((e) => console.warn('cloth room: the bag could not be filled from the cart', e));
   }
 
