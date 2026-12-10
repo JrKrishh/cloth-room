@@ -545,6 +545,25 @@ function planFolds(box, hold) {
   return folds;
 }
 
+// The face a folded piece shows: the top of the garment, its neck (or waist) on top, down to the first
+// fold, between the lines its sides were folded behind on. Its size (m), and where it lies on the
+// garment's picture (u0, v0, du, dv: tex is where the picture lies on the pattern, as Garment has it).
+function foldFace(box, hold, tex) {
+  let x0 = box.minX, x1 = box.maxX, y0 = box.minY;
+  for (const f of planFolds(box, hold)) {
+    if (f.ax === 1) y0 = Math.max(y0, f.at);
+    else if (f.side < 0) x0 = Math.max(x0, f.at);
+    else x1 = Math.min(x1, f.at);
+  }
+  const y1 = box.maxY, [tx, ty, tw, th] = tex || [box.minX, box.minY, box.w, box.h];
+  return { w: x1 - x0, h: y1 - y0, u0: (x0 - tx) / tw, v0: (y0 - ty) / th, du: (x1 - x0) / tw, dv: (y1 - y0) / th };
+}
+const boxOf = (outline) => {
+  const xs = outline.map((p) => p[0]), ys = outline.map((p) => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  return { minX, maxX, minY, maxY, w: maxX - minX, h: maxY - minY };
+};
+
 // ------------------------------------------------------------------ label ---
 // The white delivery label on the bag's front: the shop's name across the top, then the lines the
 // shopper writes their delivery details on, in handwriting (blue-black pen), with a caret on the one
@@ -627,8 +646,8 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
   const copyMat = new THREE.MeshBasicMaterial({ toneMapped: false });
   const copyScene = new THREE.Scene();
   copyScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), copyMat));
-  function fabricCopy(tex, aspect) {
-    const rt = new THREE.WebGLRenderTarget(256, Math.max(64, Math.round(256 * aspect)),
+  function fabricCopy(tex, aspect, w = 256) {
+    const rt = new THREE.WebGLRenderTarget(w, Math.max(64, Math.round(w * aspect)),
       { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     copyMat.map = tex;
     copyMat.needsUpdate = true;
@@ -640,28 +659,58 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     return rt;
   }
 
-  // A swatch of each product's cloth (the middle of the garment's upper half), shared by the pieces that
-  // stand in the bag without their fold and by those taken out at the counter; a material whose cloth
-  // has not been seen yet is plain linen till its swatch arrives (asked for once through fabric(id))
-  const fabrics = new Map(), wanting = new Map(), asked = new Set();
-  function swatch(id, tex) {
-    if (!id || !tex || fabrics.has(id)) return;
-    // (cropped by moving the texture's own window for the copy, then back: a clone would mark the
+  // A folded piece that stands in the bag without its fold (from the shop's cart, or after the order is
+  // changed) and the piles taken out at the counter look as a folded garment does: its face (foldFace:
+  // the neck or waist on top, cut to the garment's own edge) over the layers folded behind it, plain
+  // cloth (a swatch of the middle of its upper half). Both are copied once per product from its picture
+  // (shape: { outline or box, hold, tex }); a piece waits as plain linen till they arrive (asked for once
+  // through fabric(id)).
+  const faces = new Map(), waiting = new Map(), asked = new Set();
+  function swatch(id, tex, shape = null) {
+    if (!id || !tex || faces.has(id)) return;
+    const fc = shape && (shape.box || shape.outline) ? foldFace(shape.box || boxOf(shape.outline), shape.hold, shape.tex) : null;
+    // (cropped by moving the texture's own window for each copy, then back: a clone would mark the
     // picture to be sent to the GPU again, and the rail's garments have let their decoded pixels go)
     const r = tex.repeat.clone(), o = tex.offset.clone();
-    tex.repeat.set(0.36, 0.3);
-    tex.offset.set(0.32, 0.5);
-    fabrics.set(id, fabricCopy(tex, PH / PW));
+    const copy = (u0, v0, du, dv, aspect, w) => { tex.repeat.set(du, dv); tex.offset.set(u0, v0); return fabricCopy(tex, aspect, w); };
+    const s = { body: copy(0.32, 0.5, 0.36, 0.3, PH / PW), face: null, w: PW, h: PH };
+    if (fc) Object.assign(s, { face: copy(fc.u0, fc.v0, fc.du, fc.dv, fc.h / fc.w, 384), w: fc.w, h: fc.h });
     tex.repeat.copy(r);
     tex.offset.copy(o);
-    for (const m of wanting.get(id) || []) clothe(m, id);
-    wanting.delete(id);
+    faces.set(id, s);
+    const list = waiting.get(id) || [];
+    waiting.delete(id);
+    for (const f of list) fill(f);
   }
-  function clothe(mat, id) {
-    const f = fabrics.get(id);
-    if (f) { mat.map = f.texture; mat.color.set(0xffffff); mat.needsUpdate = true; return; }
-    wanting.set(id, [...(wanting.get(id) || []), mat]);
-    if (fabric && id && !asked.has(id)) { asked.add(id); fabric(id); }
+  // a folded piece of product id: { g (its group), w, h (its size, m), onSize (called when that is known) }
+  function folded(id) {
+    const f = { id, g: new THREE.Group(), w: PW, h: PH, onSize: null };
+    fill(f);
+    return f;
+  }
+  function fill(f) {
+    unfold(f);
+    const s = faces.get(f.id);
+    if (!s) {
+      f.g.add(new THREE.Mesh(new THREE.BoxGeometry(PW, PH, 0.035), new THREE.MeshStandardMaterial({ color: 0xd9cdb8, roughness: 0.85 })));
+      waiting.set(f.id, [...(waiting.get(f.id) || []), f]);
+      if (fabric && f.id && !asked.has(f.id)) { asked.add(f.id); fabric(f.id); }
+      return;
+    }
+    f.w = s.w; f.h = s.h;
+    // the layers behind: a little lower than the face's shoulders (seen through its neckline) and narrower
+    const body = new THREE.Mesh(new THREE.BoxGeometry(s.w * 0.97, s.h * (s.face ? 0.86 : 1), 0.03),
+      new THREE.MeshStandardMaterial({ map: s.body.texture, roughness: 0.85 }));
+    if (s.face) body.position.set(0, -s.h * 0.07, -0.017);
+    f.g.add(body);
+    if (s.face) f.g.add(new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h),
+      new THREE.MeshStandardMaterial({ map: s.face.texture, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85 })));
+    if (f.onSize) f.onSize();
+  }
+  function unfold(f) {                               // (its meshes go; the copies of the cloth are the product's, kept)
+    for (const m of [...f.g.children]) { f.g.remove(m); m.geometry.dispose(); m.material.dispose(); }
+    const w = waiting.get(f.id);
+    if (w && w.includes(f)) w.splice(w.indexOf(f), 1);
   }
 
   // Compile the bag's shaders (and those of a piece in the bag, and of the fabric copy) ahead of the
@@ -821,7 +870,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
   }
 
   function clearBag() {
-    for (const pc of pieces) { group.remove(pc.pivot); pc.mesh.geometry.dispose(); pc.mat.dispose(); if (pc.rt) pc.rt.dispose(); }
+    for (const pc of pieces) { group.remove(pc.pivot); pc.dispose(); }
     pieces.length = 0;
     order.length = 0;
     count = 0;
@@ -925,31 +974,28 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
   // of focus behind them. Changed (editSet: size, how many, taken out) and saved (editSave), the piles
   // go back in, the tissue is folded over and sealed again, and the bill is rung up anew. Emptied, the
   // checkout ends: the counter goes and the empty bag is put away.
-  const SLAB = new THREE.BoxGeometry(PW, PH, 0.035);  // (shared by the piles; kept)
   const mouth = new THREE.Vector3(), camUp = new THREE.Vector3(), tAt = new THREE.Vector3(), tQ = new THREE.Quaternion();
   function stack(p, n) {                            // a pile shows up to four of a line's pieces, the rest under them
     const want = Math.max(1, Math.min(n, 4));
     while (p.slabs.length < want) {
-      const k = p.slabs.length, m = new THREE.Mesh(SLAB, p.mat);
-      m.position.set(0.016 * k, 0.014 * k, -0.04 * k);
-      m.rotation.z = [0, 0.05, -0.04, 0.07][k];
-      p.g.add(m);
-      p.slabs.push(m);
+      const k = p.slabs.length, f = folded(p.line.id);
+      f.g.position.set(0.016 * k, 0.014 * k, -0.045 * k);
+      f.g.rotation.z = [0, 0.05, -0.04, 0.07][k];
+      p.g.add(f.g);
+      p.slabs.push(f);
     }
-    while (p.slabs.length > want) p.g.remove(p.slabs.pop());
+    while (p.slabs.length > want) { const f = p.slabs.pop(); p.g.remove(f.g); unfold(f); }
   }
   function editOpen(spots) {
     if (!co || !co.waitPay || co.paid || ed) return null;
     co.waitPay = false;
     const lines = linesOf(order).map((l, key) => ({ key, ...l, removed: false }));
-    const fit0 = Math.min(1, (W - 0.07) / PW) * scale;
     const piles = lines.map((line) => {
-      const mat = new THREE.MeshStandardMaterial({ color: 0xd9cdb8, roughness: 0.85 });
-      clothe(mat, line.id);
-      const p = { line: { ...line }, mat, g: new THREE.Group(), slabs: [], at: new THREE.Vector3(), q: new THREE.Quaternion(), s: fit0, from: null, hop: 0, gone: 0 };
+      const p = { line: { ...line }, g: new THREE.Group(), slabs: [], at: new THREE.Vector3(), q: new THREE.Quaternion(), s: 0, from: null, hop: 0, gone: 0 };
       p.g.visible = false;
       scene.add(p.g);
       stack(p, line.n);
+      p.s = Math.min(1, (W - 0.07) / p.slabs[0].w) * scale;   // (its size as it stood in the bag)
       return p;
     });
     ed = { phase: 'open', t: 0, spots, lines, piles, keep: null };
@@ -975,13 +1021,13 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     for (const p of ed.piles) p.from = null;
     return true;
   }
-  // the pose that fills page box r (px) at EDIT_D, facing you, tipped back a little
-  function spotPose(r, rect, i) {
+  // the pose that fills page box r (px) at EDIT_D with a pile of pieces w x h (m), facing you, tipped back a little
+  function spotPose(r, rect, i, w, h) {
     const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), m = (2 * EDIT_D * tanH) / rect.height;   // m per page px there
     const nx = ((r.x + r.w / 2 - rect.left) / rect.width) * 2 - 1, ny = 1 - ((r.y + r.h / 2 - rect.top) / rect.height) * 2;
     tAt.set(nx * EDIT_D * tanH * camera.aspect, ny * EDIT_D * tanH, -EDIT_D).applyMatrix4(camera.matrixWorld);
     tQ.copy(camQ).multiply(qc.setFromEuler(eu.set(-0.16, i % 2 ? 0.12 : -0.12, 0, 'YXZ')));
-    return Math.min(r.h / (PH + 0.06), r.w / (PW + 0.06)) * m;
+    return Math.min(r.h / (h + 0.06), r.w / (w + 0.06)) * m;
   }
   function stepEdit(dt) {
     ed.t += dt;
@@ -1003,7 +1049,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     ed.piles.forEach((p, i) => {
       if (!p.g.visible) return;
       const r = spots[p.line.key];
-      const tS = r ? spotPose(r, rect, i) : 0.001;  // (no place for it on the page: it shrinks away)
+      const tS = r ? spotPose(r, rect, i, p.slabs[0].w, p.slabs[0].h) : 0.001;   // (no place for it on the page: it shrinks away)
       if (!r) tAt.copy(mouth), tQ.copy(group.quaternion);
       if (ed.phase === 'out') {                     // out of the bag in an arc, one after another
         const u = clamp01((ed.t - i * 0.08) / 0.7), e = smooth(u);
@@ -1042,7 +1088,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
   // the pieces kept go back in the bag (standing, in their cloth, under the tissue); none: the checkout ends
   function putBack() {
     const keep = ed.keep || ed.lines;
-    for (const pc of pieces) { group.remove(pc.pivot); pc.mesh.geometry.dispose(); pc.mat.dispose(); if (pc.rt) pc.rt.dispose(); }
+    for (const pc of pieces) { group.remove(pc.pivot); pc.dispose(); }
     pieces.length = 0; order.length = 0; count = 0;
     stand(keep.flatMap((l) => Array.from({ length: l.n }, () => l)));
     ed.phase = 'close'; ed.t = 0;
@@ -1054,7 +1100,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     co.t = CO.away[0];
   }
   function dropPiles() {
-    for (const p of ed.piles) { scene.remove(p.g); p.mat.dispose(); }
+    for (const p of ed.piles) { scene.remove(p.g); for (const f of p.slabs) unfold(f); }
     ed = null;
   }
   function endEdit() {                               // sealed again: the bill is rung up anew (if it changed), then payment waits
@@ -1066,10 +1112,21 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     co.t = same ? CO.bill[1] : CO.bill[0];
   }
 
-  // where piece k stands in the bag, in the world: upright, its top just above the rim
+  // How high a piece of height hb stands in the bag (its middle, in the bag's frame). Held up on the rail,
+  // its neck (or waist) shows over the rim, and each one further back stands a little higher than the one
+  // in front of it (behind: how many stand in front of it); wrapped, they settle to just over the rim,
+  // under the tissue (settled: 0 to 1).
+  const PEEK = 0.07, STEP_BACK = 0.012, UNDER = 0.035;
+  const standY = (hb, behind, settled) => Math.max(hb / 2 + 0.012, H + PEEK + STEP_BACK * behind + (UNDER - PEEK - STEP_BACK * behind) * settled - hb / 2);
+  function settle(settled, dt = 0) {                 // (dt: eased there; none: at once)
+    pieces.forEach((pc, i) => {
+      const y = standY(pc.hb, pieces.length - 1 - i, settled), p = pc.pivot.position;
+      p.y = dt ? p.y + (y - p.y) * (1 - Math.exp(-dt * 9)) : y;
+    });
+  }
+  // where piece k stands in the bag, in the world: upright, its neck up (as the newest, in front)
   function slotOf(k, hb) {
-    const yc = Math.max(hb / 2 + 0.012, H + 0.035 - hb / 2);
-    slot.p.set(0, yc, SLOTS[Math.min(k, SLOTS.length - 1)]);
+    slot.p.set(0, standY(hb, 0, 0), SLOTS[Math.min(k, SLOTS.length - 1)]);
     group.localToWorld(slot.p);
     slot.q.copy(group.quaternion).multiply(lean);
     return slot;
@@ -1137,37 +1194,40 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     if (pieces.length < SLOTS.length) return;       // the oldest goes; the rest move back a place
     const old = pieces.shift();
     group.remove(old.pivot);
-    old.mesh.geometry.dispose(); old.mat.dispose(); if (old.rt) old.rt.dispose();
+    old.dispose();
     pieces.forEach((pc, i) => { pc.pivot.position.z = SLOTS[i]; });
   }
 
-  // Pieces put in the bag without the fold: each stands in its slot at once, a folded slab in its own
-  // cloth (its product's swatch; plain linen till that has arrived), and goes on the bill.
+  // Pieces put in the bag without the fold: each stands in its slot at once, folded, its neck (or waist)
+  // up and its face toward the bag's front (plain linen till its cloth has arrived), and goes on the bill.
   // list: [{ id, name, price, size }], oldest first
   function stand(list) {
-    const fit = Math.min(1, (W - 0.07) / PW), hb = PH * fit;
     for (const r of list) {
       order.push({ id: r.id, name: r.name, price: r.price, size: r.size || null });
       count++;
       makeRoom();
-      const mat = new THREE.MeshStandardMaterial({ color: 0xd9cdb8, roughness: 0.85 });
-      clothe(mat, r.id);
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, 0.035), mat);
-      const pivot = new THREE.Group();
-      pivot.add(mesh);
-      pivot.position.set(0, Math.max(hb / 2 + 0.012, H + 0.035 - hb / 2), SLOTS[pieces.length]);
+      const f = folded(r.id), pivot = new THREE.Group();
+      pivot.add(f.g);
+      pivot.position.z = SLOTS[pieces.length];
       pivot.quaternion.copy(lean);
-      pivot.scale.set(fit, fit, fit * 0.5);
+      const pc = { pivot, hb: PH, dispose: () => unfold(f) };
+      f.onSize = () => {                              // as wide as fits between the tissue (how high: settle)
+        const fit = Math.min(1, (W - 0.07) / f.w);
+        pc.hb = f.h * fit;
+        pivot.scale.setScalar(fit);
+      };
+      f.onSize();
       group.add(pivot);
-      pieces.push({ pivot, mesh, rt: null, mat });
+      pieces.push(pc);
+      settle(co ? 1 : 0);
     }
   }
   // Pieces already in the shop's cart when the page opens (after a reload, on another page, from the
   // cart page's Checkout). list: [{ id, product, size }], oldest first. Returns, for each, a function to
-  // give it its cloth (the garment's front texture) once that has loaded.
+  // give it its cloth once its garment has loaded: (front texture, shape: { outline, hold, tex })
   function restore(list) {
     stand(list.map((r) => ({ id: r.id, name: r.product.name, price: r.product.price, size: r.size })));
-    return list.map((r) => (tex) => swatch(r.id, tex));
+    return list.map((r) => (tex, shape) => swatch(r.id, tex, shape));
   }
 
   function land() {
@@ -1176,11 +1236,11 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     makeRoom();
     const box = it.g.box;
     const rt = fabricCopy(it.mesh.material[0].map, box.h / box.w);
-    swatch(it.id, it.mesh.material[0].map);
+    swatch(it.id, it.mesh.material[0].map, { box, hold: it.product.hold, tex: it.g.tex });
     const mat = new THREE.MeshStandardMaterial({ map: rt.texture, alphaTest: 0.5, side: THREE.DoubleSide, roughness: it.fabric.roughness });
     mesh.material = [mat, mat];
     mesh.castShadow = false;
-    pieces.push({ pivot, mesh, rt, mat });
+    pieces.push({ pivot, hb: job.size[1] * job.fit, dispose: () => { mesh.geometry.dispose(); mat.dispose(); rt.dispose(); } });
     order.push({ id: it.id, name: it.product.name, price: it.product.price, size: job.hooks.size || null });
     count++;
     bounce = 1;
@@ -1201,6 +1261,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     blurW += ((ed && ed.phase !== 'close' ? 1 : 0) - blurW) * (1 - Math.exp(-dt * 6));
     if (co) {                                        // checkout: the wrap and the counter, in focus
       stepCheckout(dt);
+      if (co) settle(smooth(span(co.t, [0.15, 0.75])), dt);   // (the pieces settle under where the tissue will lie)
       place();
       if (co) {                                      // (the pieces taken out, when the order is being changed)
         focusD = camera.position.distanceTo(group.localToWorld(v.set(0, H * 0.5, D / 2)));
@@ -1209,6 +1270,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
       }
       return;
     }
+    settle(0, dt);
     place();
     if (!job) {
       if (hold) idle = 0;

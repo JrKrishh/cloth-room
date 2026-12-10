@@ -220,10 +220,11 @@ export function mountRack(el, opts = {}) {
     scene, camera, renderer, calm: CALM,
     onLabel: () => el.dispatchEvent(new CustomEvent('racklabel', { bubbles: true })),
     onCounter: () => el.dispatchEvent(new CustomEvent('rackcounter', { bubbles: true })),
-    // a piece the bag has no cloth for yet (from the cart): its garment's picture, loaded, copied, freed
+    // a piece the bag has no cloth for yet (from the cart): its garment's picture and shape, loaded, copied, freed
     fabric: (id) => {
       const p = catalog && catalog.products[id];
-      if (p) loadGarment(p.photo).then((a) => { bag.swatch(id, a.front); disposeGarment(a); }).catch((e) => console.warn('cloth room: no cloth for', id, e));
+      if (p) loadGarment(p.photo).then((a) => { bag.swatch(id, a.front, { outline: a.meta.outline, hold: p.hold, tex: a.meta.tex }); disposeGarment(a); })
+        .catch((e) => console.warn('cloth room: no cloth for', id, e));
     },
   });
   let later = null;      // a change of category or focus asked for while a garment goes into the bag
@@ -871,9 +872,9 @@ export function mountRack(el, opts = {}) {
       if (!rows.length) return 0;
       const cloth = bag.restore(rows);
       const byPhoto = new Map();
-      rows.forEach((r, i) => byPhoto.set(r.product.photo, [...(byPhoto.get(r.product.photo) || []), cloth[i]]));
+      rows.forEach((r, i) => byPhoto.set(r.product.photo, [...(byPhoto.get(r.product.photo) || []), [cloth[i], r.product.hold]]));
       for (const [photo, give] of byPhoto) {
-        loadGarment(photo).then((asset) => { for (const g of give) g(asset.front); disposeGarment(asset); })
+        loadGarment(photo).then((asset) => { for (const [g, hold] of give) g(asset.front, { outline: asset.meta.outline, hold, tex: asset.meta.tex }); disposeGarment(asset); })
           .catch((e) => console.warn('cloth room: no cloth for a piece in the bag', photo, e));
       }
       el.dispatchEvent(new CustomEvent('rackbag', { detail: { count: bag.count, restored: rows.length }, bubbles: true }));

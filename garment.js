@@ -326,6 +326,7 @@ export class Garment {
     // where the photo lies on the pattern: the outline's own box, or the texture's (it has a clear
     // border, and the outline runs a little outside the photo's edge, so that edge is the silhouette)
     const [tx, ty, tw, th] = product.tex || [minX, minY, this.box.w, this.box.h];
+    this.tex = [tx, ty, tw, th];
     for (let i = 0; i < n; i++) {
       const p = P[from[i]];
       uv.push((p.x - tx) / tw, (p.y - ty) / th);

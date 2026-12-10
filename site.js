@@ -519,14 +519,14 @@ async function mount(el) {
   // match (on Squarespace) and they go back in the bag; cancelled, they go back as they were
   const editUI = $('editUI'), list = $('editList');
   let lines = null;
-  function spots() {                             // where each line's pile stands: its place on the page (none if out of the list's view)
+  function spots() {                             // where each line's pile stands: its place on the page (none unless all of it is in the list's view)
     if (!lines) return [];
     const v = list.getBoundingClientRect();
     return lines.map((l) => {
       const s = !l.removed && list.querySelector(`[data-key="${l.key}"] .cr-spot`);
       if (!s) return null;
       const r = s.getBoundingClientRect();
-      return r.bottom < v.top || r.top > v.bottom ? null : { x: r.left, y: r.top, w: r.width, h: r.height };
+      return r.top < v.top - 4 || r.bottom > v.bottom + 4 ? null : { x: r.left, y: r.top, w: r.width, h: r.height };
     });
   }
   function fillLine(row, l) {
