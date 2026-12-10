@@ -248,6 +248,11 @@ function linesOf(order) {
 }
 // the rows the bill shows: four lines at most, or three and "and N more"
 const billRows = (lines) => (lines.length > 4 ? 4 : lines.length);
+// The store's offer, taken off on the bill: the same rule as the shop's automatic discount (Squarespace,
+// Discounts: "15% off every piece", any order), which its checkout takes off, so the two totals agree.
+// Its cart does not report the discount before checkout, so the rule is kept here: change both together.
+const OFFER = { name: '15% off every piece', pct: 15 };
+const money = (cents) => `$${cents % 100 ? (cents / 100).toFixed(2) : cents / 100}`;
 
 function roundRect(x, X, Y, w, h, r) {
   x.beginPath();
@@ -294,14 +299,23 @@ function drawBill(cv, b) {
     x.fillText(name, m, y);
     x.fillStyle = faint; x.fillText(tail, m + x.measureText(name).width, y);
   }
-  if (b.shown > rows) {                                     // the total
-    const pieces = b.lines.reduce((a, l) => a + l.n, 0), total = b.lines.reduce((a, l) => a + l.price * l.n, 0);
+  if (b.shown > rows) {                                     // the offer taken off, then the total
+    const pieces = b.lines.reduce((a, l) => a + l.n, 0), sub = 100 * b.lines.reduce((a, l) => a + l.price * l.n, 0);
+    const off = Math.round((sub * OFFER.pct) / 100), total = money(sub - off);
+    x.font = `400 30px ${serifFont()}`; x.fillStyle = orange; x.textAlign = 'left';
+    x.fillText(OFFER.name, m, 500);
+    x.font = `500 28px ${MONO}`; x.textAlign = 'right';
+    x.fillText(`−${money(off)}`, right, 500);
     x.fillStyle = rule; x.fillRect(m, 536, right - m, 2);
     x.font = `500 20px ${MONO}`; spaced(4); x.fillStyle = faint; x.textAlign = 'left';
-    x.fillText(`TOTAL · ${pieces} ${pieces === 1 ? 'PIECE' : 'PIECES'}`, m, 612);
+    const label = `TOTAL · ${pieces} ${pieces === 1 ? 'PIECE' : 'PIECES'}`;
+    x.fillText(label, m, 612);
+    const room = right - m - x.measureText(label).width - 28;
     spaced(0);
-    x.font = `400 80px ${serifFont()}`; x.fillStyle = ink; x.textAlign = 'right';
-    x.fillText(`$${total}`, right, 630);
+    let size = 80;                                          // (a long total gets smaller, clear of its label)
+    do { x.font = `400 ${size}px ${serifFont()}`; size -= 4; } while (size > 40 && x.measureText(total).width > room);
+    x.fillStyle = ink; x.textAlign = 'right';
+    x.fillText(total, right, 630);
   }
   x.fillStyle = rule; x.fillRect(right + 22, 40, 2, h - 80);   // between the bill and the ways to pay
   if (b.paying) {
