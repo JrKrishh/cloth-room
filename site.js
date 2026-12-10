@@ -426,8 +426,9 @@ async function mount(el) {
 // being edited: see the sqs-edit-mode-active rules)
 if (root) mount(root);
 
-// Every Checkout goes through the wrap: the cart page's (a link to /commerce/goto-checkout) opens the
-// rail page instead, which fills its bag from the cart and plays the same wrap and label, then payment
+// Every Checkout goes through the wrap: the cart page's (a link to /commerce/goto-checkout) leaves the
+// note and opens the rail page, which fills its bag from the cart and plays the same wrap and label,
+// then payment
 const RAIL = '/rail';
 if (SQS && !root) {
   document.addEventListener('click', (e) => {
@@ -435,7 +436,7 @@ if (SQS && !root) {
     if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    try { sessionStorage.setItem('cr-wrap', String(Date.now())); } catch (err) { /* the hash still asks */ }
-    location.href = `${RAIL}#wrap`;
+    try { sessionStorage.setItem('cr-wrap', String(Date.now())); } catch (err) { /* no note: the rail opens with its bag filled */ }
+    location.href = RAIL;   // (no #wrap: with one, the editor's preview loads the page twice and the second has no note)
   }, true);
 }
