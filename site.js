@@ -86,7 +86,7 @@ const CSS = `
   @media (max-height: 520px) { .cr-hero { display: none; } }   /* a phone on its side: no room for the line */
   body.cr-kb .cr-label .hint { display: none; }                 /* the keyboard is up: they are writing already */
   /* in a page section: the rail is the section's backdrop and scrolls with the page */
-  section.cr-rail, section.cr-before { min-height: 100vh; min-height: 100svh; }   /* and so is the screen before it: Explore, then the rail */
+  section.cr-rail, section.cr-before { min-height: 100vh !important; min-height: 100svh !important; }   /* and so is the screen before it, whatever height the section was given: Explore, then the rail */
   section.cr-rail { background: #0e0c0a; }
   .cr-flow .cr { position: absolute; inset: 0; --cr-top: 28px; }
   .cr-flow .cr-scene, .cr-flow .cr-cats, .cr-flow .cr-hero, .cr-flow .cr-tag, .cr-flow .cr-nav { position: absolute; }
