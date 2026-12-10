@@ -16,6 +16,14 @@ if (!root && marker) {
 }
 const SQS = !!(window.Static && window.Static.SQUARESPACE_CONTEXT);
 const SHOP = (root && root.dataset.shop) || '/shop';
+// the cart page's Checkout asked for the wrap: a note in this tab's session storage (a #wrap in the
+// address is also read, but Squarespace's page scripts can clean the address before this runs)
+const WRAP_ASKED = (() => {
+  let at = 0;
+  try { at = Number(sessionStorage.getItem('cr-wrap')) || 0; sessionStorage.removeItem('cr-wrap'); } catch (e) { /* storage off */ }
+  return !!root && (location.hash === '#wrap' || Date.now() - at < 60000);
+})();
+if (WRAP_ASKED && location.hash === '#wrap') history.replaceState(null, '', location.pathname + location.search);
 const SECTION = root && root.closest('section');   // the page section it was put in, if any
 
 const CSS = `
@@ -312,9 +320,8 @@ async function mount(el) {
   el.addEventListener('rackbag', (e) => { $('checkout').hidden = !e.detail.count; });
 
   // The bag holds what the shop's cart holds (filled on another visit, page or tab), and a Checkout
-  // from the cart page arrives as #wrap: the same wrap and label, once the rail is lit, then payment
-  const wrapAsked = location.hash === '#wrap';
-  if (wrapAsked) history.replaceState(null, '', location.pathname + location.search);
+  // from the cart page arrives with WRAP_ASKED: the same wrap and label, once the rail is lit, then payment
+  const wrapAsked = WRAP_ASKED;
   const railLit = () => new Promise((res) => { const f = () => (rack.stats().litMs !== null ? res() : setTimeout(f, 150)); f(); });
   if (SQS) {
     cartPieces().then((list) => rack.restoreBag(list))
@@ -428,6 +435,7 @@ if (SQS && !root) {
     if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    try { sessionStorage.setItem('cr-wrap', String(Date.now())); } catch (err) { /* the hash still asks */ }
     location.href = `${RAIL}#wrap`;
   }, true);
 }
