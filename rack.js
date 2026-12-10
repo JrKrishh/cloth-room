@@ -534,14 +534,15 @@ export function mountRack(el, opts = {}) {
     requestAnimationFrame(pick);
   }
 
-  loadCatalog().then((c) => {
+  const catalogReady = loadCatalog().then((c) => {
     catalog = c;
     const cats = c.categories || [];
     c.categories = cats;
     const first = cats.find((x) => x.id === opts.category) || cats.find((x) => x.items.includes(opts.product)) || cats[0];
     if (first) setCategory(first.id, opts.product);
     bindHeadings();
-  }).catch((e) => console.error('cloth room: no catalog', e));
+  });
+  catalogReady.catch((e) => console.error('cloth room: no catalog', e));
 
   // ------------------------------------------------------------- film pass ---
   const size = new THREE.Vector2();
@@ -845,6 +846,23 @@ export function mountRack(el, opts = {}) {
         bag.hold = false;
       }
       return n;
+    },
+    // what is already in the shop's cart, put in the bag at once: [{ id, size }], oldest first (unknown
+    // ids are skipped). Each piece gets its own cloth when its garment has loaded (only its texture is
+    // used, copied, then freed). Resolves with how many went in; fires 'rackbag'
+    async restoreBag(list) {
+      await catalogReady;
+      const rows = list.filter((r) => catalog.products[r.id]).map((r) => ({ product: catalog.products[r.id], size: r.size || null }));
+      if (!rows.length) return 0;
+      const cloth = bag.restore(rows);
+      const byPhoto = new Map();
+      rows.forEach((r, i) => byPhoto.set(r.product.photo, [...(byPhoto.get(r.product.photo) || []), cloth[i]]));
+      for (const [photo, give] of byPhoto) {
+        loadGarment(photo).then((asset) => { for (const g of give) g(asset.front); disposeGarment(asset); })
+          .catch((e) => console.warn('cloth room: no cloth for a piece in the bag', photo, e));
+      }
+      el.dispatchEvent(new CustomEvent('rackbag', { detail: { count: bag.count, restored: rows.length }, bubbles: true }));
+      return rows.length;
     },
     get bagCount() { return bag.count; },
     // wrap the bag (tissue folded over, sealed, a label written on, the receipt printed) and hand it

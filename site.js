@@ -168,6 +168,19 @@ async function addToCart(id, qty = 1, size = null) {
   if (Number.isFinite(n)) for (const q of document.querySelectorAll('.sqs-cart-quantity')) q.textContent = n;
   return cart;
 }
+// the shop's cart as pieces, one { id, size } for each, oldest line first: a line's SKU names the
+// product and the size (CR-GINGHAM-DRESS-M: the gingham dress in M)
+async function cartPieces() {
+  const r = await fetch(`/api/commerce/shopping-cart?crumb=${encodeURIComponent(crumb())}`, { credentials: 'same-origin' });
+  if (!r.ok) return [];
+  const cart = await r.json();
+  const out = [];
+  for (const e of (cart.shoppingCart || cart).entries || []) {
+    const m = /^CR-(.+?)(?:-(XS|S|M|L|XL))?$/.exec((e.chosenVariant && e.chosenVariant.sku) || '');
+    if (m) for (let i = 0; i < e.quantity; i++) out.push({ id: m[1].toLowerCase(), size: m[2] || null });
+  }
+  return out;
+}
 // Squarespace's own checkout for this cart (its token comes with the cart)
 async function checkoutUrl() {
   const r = await fetch(`/api/commerce/shopping-cart?crumb=${encodeURIComponent(crumb())}`, { credentials: 'same-origin' });
@@ -298,6 +311,17 @@ async function mount(el) {
   };
   el.addEventListener('rackbag', (e) => { $('checkout').hidden = !e.detail.count; });
 
+  // The bag holds what the shop's cart holds (filled on another visit, page or tab), and a Checkout
+  // from the cart page arrives as #wrap: the same wrap and label, once the rail is lit, then payment
+  const wrapAsked = location.hash === '#wrap';
+  if (wrapAsked) history.replaceState(null, '', location.pathname + location.search);
+  const railLit = () => new Promise((res) => { const f = () => (rack.stats().litMs !== null ? res() : setTimeout(f, 150)); f(); });
+  if (SQS) {
+    cartPieces().then((list) => rack.restoreBag(list))
+      .then(() => { if (wrapAsked && rack.bagCount) return railLit().then(() => checkout()); })
+      .catch((e) => console.warn('cloth room: the bag could not be filled from the cart', e));
+  }
+
   // the label: once the bag is wrapped, the shopper writes their delivery details on it; the writing is
   // drawn on the bag (the inputs are unseen, over its lines, and carry the usual autofill names so the
   // browser can offer the same details again on Squarespace's checkout, which cannot be prefilled)
@@ -394,3 +418,16 @@ async function mount(el) {
 // (also in the editor's preview, so the page can be checked there; it steps aside while a page is
 // being edited: see the sqs-edit-mode-active rules)
 if (root) mount(root);
+
+// Every Checkout goes through the wrap: the cart page's (a link to /commerce/goto-checkout) opens the
+// rail page instead, which fills its bag from the cart and plays the same wrap and label, then payment
+const RAIL = '/rail';
+if (SQS && !root) {
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href*="goto-checkout"]');
+    if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    location.href = `${RAIL}#wrap`;
+  }, true);
+}

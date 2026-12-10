@@ -760,15 +760,52 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     }
   }
 
+  function makeRoom() {
+    if (pieces.length < SLOTS.length) return;       // the oldest goes; the rest move back a place
+    const old = pieces.shift();
+    group.remove(old.pivot);
+    old.mesh.geometry.dispose(); old.mat.dispose(); if (old.rt) old.rt.dispose();
+    pieces.forEach((pc, i) => { pc.pivot.position.z = SLOTS[i]; });
+  }
+
+  // Pieces already in the shop's cart when the page opens (after a reload, on another page, from the
+  // cart page's Checkout): they stand in the bag at once, each folded in its own cloth, and the
+  // receipt lists them. list: [{ product, size }], oldest first. Returns, for each, a function to
+  // give it its cloth (the garment's front texture) once that has loaded; till then it is plain linen.
+  function restore(list) {
+    const PW = 0.26, PH = 0.3, fit = Math.min(1, (W - 0.07) / PW), hb = PH * fit;
+    return list.map((r) => {
+      order.push({ name: r.product.name, price: r.product.price, size: r.size || null });
+      count++;
+      makeRoom();
+      const mat = new THREE.MeshStandardMaterial({ color: 0xd9cdb8, roughness: 0.85 });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, 0.035), mat);
+      const pivot = new THREE.Group();
+      pivot.add(mesh);
+      pivot.position.set(0, Math.max(hb / 2 + 0.012, H + 0.035 - hb / 2), SLOTS[pieces.length]);
+      pivot.quaternion.copy(lean);
+      pivot.scale.set(fit, fit, fit * 0.5);
+      group.add(pivot);
+      const pc = { pivot, mesh, rt: null, mat };
+      pieces.push(pc);
+      return (tex) => {                               // the middle of the garment's upper half: cloth, not paper
+        if (!pieces.includes(pc)) return;
+        const crop = tex.clone();
+        crop.repeat.set(0.36, 0.3);
+        crop.offset.set(0.32, 0.5);
+        pc.rt = fabricCopy(crop, PH / PW);
+        crop.dispose();
+        mat.map = pc.rt.texture;
+        mat.color.set(0xffffff);
+        mat.needsUpdate = true;
+      };
+    });
+  }
+
   function land() {
     const { it, pivot, mesh } = job;
     group.attach(pivot);
-    if (pieces.length >= SLOTS.length) {              // the oldest goes; the rest move back a place
-      const old = pieces.shift();
-      group.remove(old.pivot);
-      old.mesh.geometry.dispose(); old.mat.dispose(); old.rt.dispose();
-      pieces.forEach((pc, i) => { pc.pivot.position.z = SLOTS[i]; });
-    }
+    makeRoom();
     const box = it.g.box;
     const rt = fabricCopy(it.mesh.material[0].map, box.h / box.w);
     const mat = new THREE.MeshStandardMaterial({ map: rt.texture, alphaTest: 0.5, side: THREE.DoubleSide, roughness: it.fabric.roughness });
@@ -872,6 +909,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
 
   return {
     add,
+    restore,
     update,
     warm,
     // the film pass focuses on what is being folded, then on the bag, then back on the rail
