@@ -880,7 +880,19 @@ export function mountRack(el, opts = {}) {
       el.dispatchEvent(new CustomEvent('rackbag', { detail: { count: bag.count, restored: rows.length }, bubbles: true }));
       return rows.length;
     },
+    // the bag made to hold just what the shop's cart holds ([{ id, size }], oldest first): left as it is if
+    // it already does (or while a piece goes in or it is being wrapped), else emptied and filled again.
+    // Resolves with how many it holds; fires 'rackbag'
+    async syncBag(list) {
+      await catalogReady;
+      const rows = list.filter((r) => catalog.products[r.id]);
+      const key = (xs) => xs.map((r) => `${r.id}|${r.size || ''}`).sort().join(',');
+      if (key(rows) !== key(bag.contents) && bag.empty() && rows.length) await api.restoreBag(rows);
+      el.dispatchEvent(new CustomEvent('rackbag', { detail: { count: bag.count }, bubbles: true }));
+      return bag.count;
+    },
     get bagCount() { return bag.count; },
+    get busy() { return bag.busy; },             // a piece going into the bag, or the bag being wrapped
     // wrap the bag (tissue folded over, sealed, a label written on), set it down on the counter and ring
     // it up, then hand it over once paid; fires 'racklabel' when the label waits to be written on
     // (writeLabel, then labelDone), 'rackcounter' when the bill waits to be paid (pay, or editOpen ...

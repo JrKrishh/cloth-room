@@ -235,7 +235,7 @@ async function addToCart(id, qty = 1, size = null) {
 // product and the size (CR-GINGHAM-DRESS-M: the gingham dress in M)
 async function cartPieces() {
   const r = await fetch(`/api/commerce/shopping-cart?crumb=${encodeURIComponent(crumb())}`, { credentials: 'same-origin' });
-  if (!r.ok) return [];
+  if (!r.ok) throw new Error(`cart: ${r.status}`);       // (not read is not empty: the bag is left as it is)
   const cart = await r.json();
   const out = [];
   for (const e of (cart.shoppingCart || cart).entries || []) {
@@ -394,29 +394,53 @@ async function mount(el) {
     played();
     const id = rack.focus, n0 = qty;
     document.body.classList.add('cr-adding');
+    adds++; adding = true;
     try {
       const n = await rack.addToBag({ size, qty: n0 });    // folded and put in one by one
       if (n) qty = 1;
       if (n && SQS) await addToCart(id, n, size).catch((e) => console.warn('cloth room: not added to the cart', e));
     } finally {
+      adding = false;
       tagButtons(false);
       setTimeout(() => { if (!$('add').disabled) document.body.classList.remove('cr-adding'); }, 1700);   // the bag goes down
     }
   };
-  el.addEventListener('rackbag', (e) => { $('checkout').hidden = !e.detail.count; });
+  // Checkout shows how many are in the bag: it can hold pieces put in on another visit, page or tab
+  el.addEventListener('rackbag', (e) => {
+    const n = e.detail.count;
+    $('checkout').hidden = !n;
+    $('checkout').textContent = n ? `Checkout · ${n}` : 'Checkout';
+  });
 
-  // The bag holds what the shop's cart holds (filled on another visit, page or tab), and a Checkout
-  // from the cart page arrives with WRAP_ASKED: the same wrap and label, once the rail is lit, then payment
+  // The bag holds what the shop's cart holds: read again on load, when the page comes back (the back
+  // button can bring back a page whose bag the cart page has since changed) or its tab is shown again,
+  // and before any wrap, so a checkout never wraps what the cart no longer has. Not while a piece is
+  // going in (its cart line is still on its way), and a cart that could not be read leaves the bag as it is.
+  let adds = 0, adding = false;
+  async function syncBag() {
+    if (!SQS || adding) return rack.bagCount;
+    const seq = adds;
+    const list = await cartPieces();
+    return seq !== adds || adding ? rack.bagCount : rack.syncBag(list);   // (a piece went in meanwhile: that read is old)
+  }
+  // a Checkout from the cart page arrives with WRAP_ASKED: the same wrap and label, once the rail is lit, then payment
   const wrapAsked = WRAP_ASKED;
   const railLit = () => new Promise((res) => { const f = () => (rack.stats().litMs !== null ? res() : setTimeout(f, 150)); f(); });
   if (SQS) {
-    cartPieces().then((list) => rack.restoreBag(list))
+    syncBag()
       .then(() => {
         if (!wrapAsked) return;
         if (!rack.bagCount) { wrapTaken(); return; }
         return railLit().then(() => { wrapTaken(); return checkout(); });
       })
       .catch((e) => console.warn('cloth room: the bag could not be filled from the cart', e));
+    addEventListener('pageshow', (e) => {
+      if (!e.persisted) return;
+      // back from the payment page: the thanks card and the stepped-aside page are put away
+      if (!rack.busy) { el.querySelector('.cr-thanks').classList.remove('on'); document.body.classList.remove('cr-wrapping'); }
+      syncBag().catch(() => {});
+    });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncBag().catch(() => {}); });
   }
 
   // the label: once the bag is wrapped, the shopper writes their delivery details on it; the writing is
@@ -612,6 +636,11 @@ async function mount(el) {
   // checkout: the page steps aside while the bag is wrapped, labelled, rung up and handed over; then
   // (on Squarespace) its own checkout takes delivery and payment
   async function checkout() {
+    if (SQS) {                                     // only what the cart still holds is wrapped
+      $('checkout').disabled = true;
+      await syncBag().catch(() => {});
+      $('checkout').disabled = false;
+    }
     if (!rack.bagCount) return;
     for (const f of ['add', 'checkout']) $(f).disabled = true;
     if (SECTION) scrollTo({ top: SECTION.getBoundingClientRect().top + scrollY, behavior: 'instant' });   // the rail square in the window

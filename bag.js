@@ -1360,6 +1360,8 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     editSave,
     swatch,
     get busy() { return !!job || !!co; },
+    get contents() { return order.map((o) => ({ id: o.id, size: o.size })); },   // what is in it, oldest first
+    empty() { if (job || co) return false; clearBag(); return true; },             // (not while a piece goes in or it is wrapped)
     set hold(v) { hold = !!v; },
     writeLabel,
     labelDone,
