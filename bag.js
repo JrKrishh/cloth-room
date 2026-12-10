@@ -225,10 +225,15 @@ function drawSeal(cv) {
 }
 
 // ---------------------------------------------------------------- receipt ---
-// the receipt for this order: the shop, date and time, each piece and its price, the total
+// the receipt for this order: the shop, date and time, each piece (its size, how many) and its price, the total
 function drawReceipt(order, no, name) {
   const w = Math.round(RW * RPX), m = 34, ink = '#28221e', faint = '#8b7e72';
-  const list = order.length > 9 ? order.slice(0, 8) : order, more = order.length - list.length;
+  const lines = [];                                   // the same piece in the same size is one line: "Gingham dress · M × 2"
+  for (const o of order) {
+    const l = lines.find((q) => q.name === o.name && q.size === o.size && q.price === o.price);
+    if (l) l.n++; else lines.push({ name: o.name, size: o.size, price: o.price, n: 1 });
+  }
+  const list = lines.length > 9 ? lines.slice(0, 8) : lines, more = lines.length - list.length;
   const total = order.reduce((a, o) => a + o.price, 0);
   const cv = Object.assign(document.createElement('canvas'), { width: w, height: 498 + 34 * (list.length + (more ? 1 : 0)) + (name ? 30 : 0) });
   const x = cv.getContext('2d');
@@ -236,13 +241,13 @@ function drawReceipt(order, no, name) {
   x.fillRect(0, 0, w, cv.height);
   let y = 34;
   const rule = () => { x.fillStyle = faint; for (let i = m; i < w - m; i += 10) x.fillRect(i, y + 12, 5, 2); y += 26; };
-  const row = (a, b, font, h, col = ink) => {
+  const row = (a, b, font, h, col = ink, tail = '') => {   // (a long name is shortened, never its tail)
     x.font = font; x.fillStyle = col;
     if (b) { x.textAlign = 'right'; x.fillText(b, w - m, y + h * 0.7); }
-    const room = w - 2 * m - (b ? x.measureText(b).width + 18 : 0);
+    const room = w - 2 * m - (b ? x.measureText(b).width + 18 : 0) - (tail ? x.measureText(tail).width : 0);
     let t = a;
     while (t.length > 3 && x.measureText(t).width > room) t = t.slice(0, -2) + '…';
-    x.textAlign = 'left'; x.fillText(t, m, y + h * 0.7);
+    x.textAlign = 'left'; x.fillText(t + tail, m, y + h * 0.7);
     y += h;
   };
   x.textBaseline = 'alphabetic';
@@ -263,7 +268,7 @@ function drawReceipt(order, no, name) {
   row(`ORDER ${no}`, '', `400 19px ${MONO}`, 30);
   if (name) row(`TO ${name}`, '', `400 19px ${MONO}`, 30);
   rule();
-  for (const o of list) row(o.name, `$${o.price}`, `400 21px ${MONO}`, 34);
+  for (const l of list) row(l.name, `$${l.price * l.n}`, `400 21px ${MONO}`, 34, ink, `${l.size ? ` · ${l.size}` : ''}${l.n > 1 ? ` × ${l.n}` : ''}`);
   if (more) row(`and ${more} more`, '', `400 21px ${MONO}`, 34, faint);
   rule();
   row(`${order.length} ${order.length === 1 ? 'PIECE' : 'PIECES'}`, '', `400 18px ${MONO}`, 30);
@@ -498,6 +503,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
 
   let show = 0, showFrom = 0, showTo = 0, showT = 1, showDur = T.rise, rising = true;
   let bounce = 0, idle = 0, count = 0, job = null, focusW = 0, focusD = 2.5, scale = 1;   // scale: the bag's, without its squash
+  let hold = false;    // more of the same piece are on their way: the bag stays up between them
   const pieces = [];   // { pivot, mesh, rt, mat }, oldest first
   const order = [];    // { name, price } of every piece put in, for the receipt
 
@@ -698,7 +704,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
 
   function add(it, hooks = {}) {
     if (job || co) return Promise.resolve(false);
-    if (calm) { count++; order.push({ name: it.product.name, price: it.product.price }); return Promise.resolve(true); }
+    if (calm) { count++; order.push({ name: it.product.name, price: it.product.price, size: hooks.size || null }); return Promise.resolve(true); }
     return new Promise((resolve) => {
       const g = it.g, src = it.mesh.geometry, n = src.attributes.position.count;   // (seam points are two vertices)
       const pivot = new THREE.Group();
@@ -769,7 +775,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     mesh.material = [mat, mat];
     mesh.castShadow = false;
     pieces.push({ pivot, mesh, rt, mat });
-    order.push({ name: it.product.name, price: it.product.price });
+    order.push({ name: it.product.name, price: it.product.price, size: job.hooks.size || null });
     count++;
     bounce = 1;
     idle = 0;
@@ -798,7 +804,8 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     }
     place();
     if (!job) {
-      if (show > 0 && showTo === 1 && (idle += dt) > T.linger) setShow(0);
+      if (hold) idle = 0;
+      else if (show > 0 && showTo === 1 && (idle += dt) > T.linger) setShow(0);
       if (show > 0.05 && showTo === 1) {             // the bag is up: it stays in focus until it goes down
         focusD = camera.position.distanceTo(group.getWorldPosition(v));
         focusW += (1 - focusW) * (1 - Math.exp(-dt * 5));
@@ -871,6 +878,7 @@ export function createBag({ scene, camera, renderer, calm = false, onLabel = nul
     focus: (base) => base + (focusD - base) * focusW,
     checkout,
     get busy() { return !!job || !!co; },
+    set hold(v) { hold = !!v; },
     writeLabel,
     labelDone,
     labelLines,

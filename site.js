@@ -33,13 +33,29 @@ const CSS = `
   .cr-cats button:focus-visible { outline: 1px solid #c9733f; outline-offset: 4px; }
   .cr-hero { position: fixed; left: 36px; bottom: 44px; z-index: 2; max-width: 560px; pointer-events: none; }
   .cr-hero h1 { font: 330 clamp(40px, 5vw, 80px)/.98 Fraunces, serif; font-variation-settings: "SOFT" 70; margin: 14px 0 0; letter-spacing: -.01em; color: #efe7da; }
-  .cr-tag { position: fixed; right: 36px; bottom: 44px; z-index: 2; text-align: right; }
+  .cr-tag { position: fixed; right: 36px; bottom: 44px; z-index: 2; text-align: right; pointer-events: none; }
+  .cr-tag > * { pointer-events: auto; }    /* (its empty parts and a phone's dark fade let a drag or swipe through to the cloth) */
   .cr-tag .name { font: 380 34px/1 Fraunces, serif; margin: 8px 0 10px; }
   .cr-tag .price { font: 380 26px/1 Fraunces, serif; margin-right: 14px; }
   .cr-btn { border: 1px solid rgba(239,231,218,.35); background: transparent; color: #efe7da; border-radius: 999px; padding: 11px 18px; font: 600 13px Manrope, sans-serif; cursor: pointer; }
   .cr-btn.solid { background: #efe7da; color: #0e0c0a; border-color: #efe7da; }
   .cr-btn:disabled { opacity: .55; cursor: default; }
   .cr-tag .cr-btn + .cr-btn { margin-left: 8px; }
+  /* size (one must be picked) and how many */
+  .cr-opts { display: flex; justify-content: flex-end; align-items: center; gap: 18px; margin: 2px 0 14px; }
+  .cr-sizes, .cr-qty { display: flex; align-items: center; gap: 6px; }
+  .cr-sizes .lbl { opacity: .7; margin-right: 4px; transition: color .3s, opacity .3s; }
+  .cr-opts button { all: unset; box-sizing: border-box; cursor: pointer; height: 30px; min-width: 30px; padding: 0 8px; text-align: center; line-height: 28px;
+                    border: 1px solid rgba(239,231,218,.3); border-radius: 999px; transition: background .2s, color .2s, border-color .2s, opacity .2s; }
+  .cr-opts button:hover { border-color: rgba(239,231,218,.75); }
+  .cr-opts button:focus-visible { outline: 1px solid #c9733f; outline-offset: 3px; }
+  .cr-opts button:disabled { opacity: .35; cursor: default; }
+  .cr-sizes button[aria-checked=true] { background: #efe7da; color: #0e0c0a; border-color: #efe7da; }
+  .cr-sizes.need .lbl { color: #c9733f; opacity: 1; }
+  .cr-sizes.need button { border-color: #c9733f; animation: cr-nudge .45s ease; }
+  @keyframes cr-nudge { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+  .cr-qty button { border-color: transparent; padding: 0; font-size: 15px; }
+  .cr-qty [data-f=qty] { min-width: 18px; text-align: center; }
   .cr-nav { position: fixed; right: 36px; top: 50%; z-index: 2; display: grid; gap: 10px; }
   .cr-count { text-align: center; opacity: .7; letter-spacing: .12em; }
   .cr-hero, .cr-tag, .cr-nav, .cr-cats { transition: opacity .6s ease; }
@@ -71,14 +87,17 @@ const CSS = `
     .cr-tag { left: 0; right: 0; bottom: 0; text-align: left; display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: baseline;
               padding: 64px 22px calc(20px + env(safe-area-inset-bottom));
               background: linear-gradient(to top, rgba(14,12,10,.94), rgba(14,12,10,.85) 55%, rgba(14,12,10,0)); }
-    .cr-tag [data-f=fabric] { grid-column: 1 / -1; }
-    .cr-tag .name { font-size: 26px; margin: 6px 0 14px; }
-    .cr-tag .price { font-size: 22px; margin: 0; }
-    .cr-tag .cr-btn { padding: 14px 20px; font-size: 15px; }
+    .cr-tag [data-f=fabric] { grid-column: 1 / -1; grid-row: 1; }
+    .cr-tag .name { font-size: 26px; margin: 6px 0 14px; grid-row: 2; grid-column: 1; }
+    .cr-tag .price { font-size: 22px; margin: 0; grid-row: 2; grid-column: 2; }
+    .cr-opts { grid-row: 3; grid-column: 1 / -1; justify-content: space-between; gap: 8px; margin: 0 0 14px; }
+    .cr-sizes .lbl { display: none; }
+    .cr-opts button { height: 40px; min-width: 40px; line-height: 38px; }   /* a thumb's size */
+    .cr-tag .cr-btn { padding: 14px 20px; font-size: 15px; grid-row: 4; }
     .cr-tag .cr-btn + .cr-btn { margin-left: 0; }
     .cr-tag:has([data-f=checkout][hidden]) [data-f=add] { grid-column: 1 / -1; }
     /* previous, count, next: one row just above it (and a swipe does the same) */
-    .cr-nav { top: auto; right: 50%; transform: translateX(50%); bottom: calc(176px + env(safe-area-inset-bottom)); grid-auto-flow: column; align-items: center; gap: 14px; }
+    .cr-nav { top: auto; right: 50%; transform: translateX(50%); bottom: calc(230px + env(safe-area-inset-bottom)); grid-auto-flow: column; align-items: center; gap: 14px; }
     .cr-nav [data-f=prev] { order: 1; } .cr-nav .cr-count { order: 2; } .cr-nav [data-f=next] { order: 3; }
     .cr-nav .cr-btn { width: 44px; height: 44px; padding: 0; background: rgba(14,12,10,.35); }
     body.cr-adding .cr-nav { opacity: 0; pointer-events: none; }   /* the bag is up where the row is */
@@ -102,7 +121,10 @@ const HTML = `
   <div class="cr-scene"></div>
   <nav class="mono cr-cats" aria-label="Categories"></nav>
   <div class="cr-hero"><div class="mono">New on the rail · Winter 26</div><h1>See how it moves before you buy it.</h1></div>
-  <div class="cr-tag"><div class="mono" data-f="fabric"></div><div class="name" data-f="name"></div><span class="price" data-f="price"></span><button class="cr-btn solid" data-f="add">Add to bag</button><button class="cr-btn" data-f="checkout" hidden>Checkout</button></div>
+  <div class="cr-tag"><div class="mono" data-f="fabric"></div><div class="name" data-f="name"></div>
+    <div class="cr-opts"><div class="mono cr-sizes" data-f="sizes" role="radiogroup" aria-label="Size"><span class="lbl">Size</span></div>
+      <div class="mono cr-qty" role="group" aria-label="How many"><button type="button" data-f="less" aria-label="One fewer">−</button><span data-f="qty" aria-live="polite">1</span><button type="button" data-f="more" aria-label="One more">+</button></div></div>
+    <span class="price" data-f="price"></span><button class="cr-btn solid" data-f="add">Add to bag</button><button class="cr-btn" data-f="checkout" hidden>Checkout</button></div>
   <div class="cr-nav"><button class="cr-btn" data-f="prev" aria-label="Previous">←</button><button class="cr-btn" data-f="next" aria-label="Next">→</button><div class="mono cr-count" data-f="count"></div></div>
   <div class="cr-thanks" aria-live="polite"><div class="t1"><span data-f="thanksT">Wrapped</span><span class="dot">.</span></div><div class="mono">Next: confirm and pay</div></div>
   <form class="cr-label" data-f="labelUI" hidden autocomplete="on">
@@ -129,11 +151,13 @@ function itemId(id) {
   return itemIds.get(id);
 }
 const crumb = () => decodeURIComponent((document.cookie.match(/(?:^|;\s*)crumb=([^;]+)/) || [])[1] || '');
-// put one of the product in the cart (the endpoint Squarespace's own Add to Cart buttons use)
-async function addToCart(id) {
+// put qty of the product in the cart (the endpoint Squarespace's own Add to Cart buttons use; it takes
+// a quantity: checked live, 2 on a line of 2 made 4). The size is not sent: the store's products have
+// no size variants (yet)
+async function addToCart(id, qty = 1) {
   const r = await fetch(`/api/commerce/shopping-cart/entries?crumb=${encodeURIComponent(crumb())}`, {
     method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ itemId: await itemId(id), sku: null, additionalFields: 'null' }),
+    body: JSON.stringify({ itemId: await itemId(id), sku: null, additionalFields: 'null', quantity: qty }),
   });
   if (!r.ok) throw new Error(`cart: ${r.status}`);
   const cart = await r.json();
@@ -217,16 +241,56 @@ async function mount(el) {
   el.addEventListener('rackfocus', showFocus);
   if (rack.category) { markCategory(); showFocus(); }
 
+  // size and how many: a size must be picked first; it is the shopper's, so it stays as they move along
+  // the rail; how many goes back to one after each add
+  const SIZES = ['XS', 'S', 'M', 'L', 'XL'], MAXQ = 5;
+  let size = null, qty = 1, nudged = 0;
+  const sizes = $('sizes');
+  for (const s of SIZES) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: s });
+    b.dataset.size = s;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', 'false');
+    b.onclick = () => {
+      size = s;
+      for (const o of sizes.querySelectorAll('button')) o.setAttribute('aria-checked', String(o === b));
+      sizes.classList.remove('need');
+      setQty(qty);
+    };
+    sizes.append(b);
+  }
+  function setQty(n) {
+    qty = Math.max(1, Math.min(MAXQ, n));
+    $('qty').textContent = qty;
+    $('less').disabled = qty <= 1;
+    $('more').disabled = qty >= MAXQ;
+    $('add').textContent = qty > 1 ? `Add ${qty} to bag` : 'Add to bag';
+  }
+  $('less').onclick = () => setQty(qty - 1);
+  $('more').onclick = () => setQty(qty + 1);
+  setQty(1);
+  const tagButtons = (on) => { for (const b of el.querySelectorAll('.cr-tag button')) b.disabled = on; if (!on) setQty(qty); };
+
   $('add').onclick = async () => {
-    $('add').disabled = true;
+    if (!size) {                                       // which size? the sizes ask
+      sizes.classList.remove('need');
+      void sizes.offsetWidth;                          // (to play the nudge again)
+      sizes.classList.add('need');
+      $('add').textContent = 'Pick a size';
+      clearTimeout(nudged);
+      nudged = setTimeout(() => { if (!size) setQty(qty); }, 1600);
+      return;
+    }
+    tagButtons(true);
     played();
-    const id = rack.focus;
+    const id = rack.focus, n0 = qty;
     document.body.classList.add('cr-adding');
     try {
-      const ok = await rack.addToBag();
-      if (ok && SQS) await addToCart(id).catch((e) => console.warn('cloth room: not added to the cart', e));
+      const n = await rack.addToBag({ size, qty: n0 });    // folded and put in one by one
+      if (n) qty = 1;
+      if (n && SQS) await addToCart(id, n).catch((e) => console.warn('cloth room: not added to the cart', e));
     } finally {
-      $('add').disabled = false;
+      tagButtons(false);
       setTimeout(() => { if (!$('add').disabled) document.body.classList.remove('cr-adding'); }, 1700);   // the bag goes down
     }
   };

@@ -655,6 +655,12 @@ export function mountRack(el, opts = {}) {
   };
   const ms = { sim: 0, sync: 0, work: 0 };
   const avg = (key, v) => { ms[key] += (v - ms[key]) * 0.05; };
+  // resolves true once ok() holds (checked every frame), false if it has not after wait ms
+  const when = (ok, wait) => new Promise((res) => {
+    const t0 = performance.now();
+    const f = () => { if (ok()) res(true); else if (performance.now() - t0 > wait) res(false); else requestAnimationFrame(f); };
+    f();
+  });
   function tick(now) {
     requestAnimationFrame(tick);
     if (!cat) { lastNow = now; return; }
@@ -819,16 +825,26 @@ export function mountRack(el, opts = {}) {
     get order() { return cat ? cat.items : []; },
     fps: () => new Promise((r) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f); else r(+(n / 3).toFixed(1)); }; requestAnimationFrame(f); }),
     stats,
-    // fold the garment in focus into the bag; resolves true once it is in (and fires 'rackbag')
-    addToBag() {
+    // fold the garment in focus into the bag, qty of it one after another: one is folded and put in, a
+    // fresh one is hung and lowered onto the rail, then that one is folded too. Resolves with how many
+    // went in (0: none); fires 'rackbag' after each
+    async addToBag({ size = null, qty = 1 } = {}) {
       const it = cat && items[focus];
-      if (!it || it.state !== 'shown' || phase !== 'in' || bag.busy) return Promise.resolve(false);
-      if (grab && grab.it === it) letGo();
-      if (gustItem === it) gustItem = null;
-      return bag.add(it, { restock: () => restock(it) }).then((ok) => {
-        if (ok) el.dispatchEvent(new CustomEvent('rackbag', { detail: { count: bag.count, product: it.id }, bubbles: true }));
-        return ok;
-      });
+      let n = 0;
+      bag.hold = qty > 1;                              // the bag stays up between them
+      try {
+        for (; n < qty; n++) {
+          if (n && !(await when(() => items[focus] === it && it.state === 'shown' && it.g.lift < 0.01 && !bag.busy, 8000))) break;
+          if (!it || items[focus] !== it || it.state !== 'shown' || phase !== 'in' || bag.busy) break;
+          if (grab && grab.it === it) letGo();
+          if (gustItem === it) gustItem = null;
+          if (!(await bag.add(it, { restock: () => restock(it), size }))) break;
+          el.dispatchEvent(new CustomEvent('rackbag', { detail: { count: bag.count, product: it.id, size }, bubbles: true }));
+        }
+      } finally {
+        bag.hold = false;
+      }
+      return n;
     },
     get bagCount() { return bag.count; },
     // wrap the bag (tissue folded over, sealed, a label written on, the receipt printed) and hand it
