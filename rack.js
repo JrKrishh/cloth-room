@@ -31,7 +31,7 @@ const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const POST = /* glsl */ `
   uniform sampler2D tColor, tDepth;
   uniform vec2 uRes;
-  uniform float uNear, uFar, uFocus, uAperture, uTime, uFade;
+  uniform float uNear, uFar, uFocus, uAperture, uBlurMax, uShade, uTime, uFade;
   varying vec2 vUv;
 
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -45,14 +45,16 @@ const POST = /* glsl */ `
     vec3 col = texture2D(tColor, vUv).rgb;
 
     // depth of field: gather blur sized by each pixel's distance from the focus plane
-    float rad = coc * 0.02;
+    float rad = coc * uBlurMax;
     if (rad > 0.0004) {
       vec3 acc = col * 0.5;
       float wsum = 0.5;
+      // (a blur longer than the rail's own: each pixel's taps turned at random, or it shows as copies)
+      float rot = hash(vUv * uRes + 7.0) * 6.2831853 * clamp((uBlurMax - 0.02) * 120.0, 0.0, 1.0);
       for (int i = 0; i < DOF_SAMPLES; i++) {
         float fi = float(i) + 0.5;
         float r = sqrt(fi / float(DOF_SAMPLES));
-        float th = fi * 2.3999632;
+        float th = fi * 2.3999632 + rot;
         vec2 uv2 = vUv + vec2(cos(th), sin(th)) * r * rad * asp;
         float z2 = lin(texture2D(tDepth, uv2).r);
         float w = z2 < z - 0.05 ? cocAt(z2) : 1.0;      // a sharp thing in front must not smear over the blur
@@ -61,6 +63,7 @@ const POST = /* glsl */ `
       }
       col = acc / wsum;
     }
+    col *= 1.0 - uShade * coc;                          // what is far out of focus, darker (the counter behind the order being changed)
 
     // soft glow from bright highlights (satin, brass, the spotlit floor)
     vec3 glow = vec3(0.0);
@@ -213,7 +216,16 @@ export function mountRack(el, opts = {}) {
   scene.add(hemi);
 
   // add to bag: the garment in focus is folded into a paper bag lifted into view (bag.js)
-  const bag = createBag({ scene, camera, renderer, calm: CALM, onLabel: () => el.dispatchEvent(new CustomEvent('racklabel', { bubbles: true })) });
+  const bag = createBag({
+    scene, camera, renderer, calm: CALM,
+    onLabel: () => el.dispatchEvent(new CustomEvent('racklabel', { bubbles: true })),
+    onCounter: () => el.dispatchEvent(new CustomEvent('rackcounter', { bubbles: true })),
+    // a piece the bag has no cloth for yet (from the cart): its garment's picture, loaded, copied, freed
+    fabric: (id) => {
+      const p = catalog && catalog.products[id];
+      if (p) loadGarment(p.photo).then((a) => { bag.swatch(id, a.front); disposeGarment(a); }).catch((e) => console.warn('cloth room: no cloth for', id, e));
+    },
+  });
   let later = null;      // a change of category or focus asked for while a garment goes into the bag
 
   // ------------------------------------------------------------ garments ---
@@ -551,7 +563,7 @@ export function mountRack(el, opts = {}) {
   const post = new THREE.ShaderMaterial({
     uniforms: {
       tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture }, uRes: { value: new THREE.Vector2() },
-      uNear: { value: camera.near }, uFar: { value: camera.far }, uFocus: { value: 3 }, uAperture: { value: 0.55 }, uTime: { value: 0 },
+      uNear: { value: camera.near }, uFar: { value: camera.far }, uFocus: { value: 3 }, uAperture: { value: 0.55 }, uBlurMax: { value: 0.02 }, uShade: { value: 0 }, uTime: { value: 0 },
       uFade: { value: 0 },
     },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -766,6 +778,9 @@ export function mountRack(el, opts = {}) {
     scene.environmentIntensity = ENV * (1 - 0.75 * bag.dim);
     if (later && !bag.busy) { const f = later; later = null; f(); }
     post.uniforms.uFocus.value = bag.focus(camera.position.distanceTo(look));
+    post.uniforms.uAperture.value = bag.aperture(0.55);
+    post.uniforms.uBlurMax.value = bag.blurMax(0.02);
+    post.uniforms.uShade.value = bag.shade;
     post.uniforms.uTime.value = now / 1000;
     post.uniforms.uFade.value = fade * fade * (3 - 2 * fade);
 
@@ -852,7 +867,7 @@ export function mountRack(el, opts = {}) {
     // used, copied, then freed). Resolves with how many went in; fires 'rackbag'
     async restoreBag(list) {
       await catalogReady;
-      const rows = list.filter((r) => catalog.products[r.id]).map((r) => ({ product: catalog.products[r.id], size: r.size || null }));
+      const rows = list.filter((r) => catalog.products[r.id]).map((r) => ({ id: r.id, product: catalog.products[r.id], size: r.size || null }));
       if (!rows.length) return 0;
       const cloth = bag.restore(rows);
       const byPhoto = new Map();
@@ -865,18 +880,27 @@ export function mountRack(el, opts = {}) {
       return rows.length;
     },
     get bagCount() { return bag.count; },
-    // wrap the bag (tissue folded over, sealed, a label written on, the receipt printed) and hand it
-    // over; fires 'racklabel' when the label waits to be written on (writeLabel, then labelDone), and
-    // 'rackcheckout' (and 'rackbag' with count 0) once it has gone
+    // wrap the bag (tissue folded over, sealed, a label written on), set it down on the counter and ring
+    // it up, then hand it over once paid; fires 'racklabel' when the label waits to be written on
+    // (writeLabel, then labelDone), 'rackcounter' when the bill waits to be paid (pay, or editOpen ...
+    // editSave to change the order first), and 'rackcheckout' once it has gone. Resolves true when paid,
+    // false when it could not start or the order was emptied at the counter; then fires 'rackbag'
     checkout() {
       return bag.checkout().then((ok) => {
-        if (ok) {
-          el.dispatchEvent(new CustomEvent('rackcheckout', { bubbles: true }));
-          el.dispatchEvent(new CustomEvent('rackbag', { detail: { count: bag.count }, bubbles: true }));
-        }
+        if (ok) el.dispatchEvent(new CustomEvent('rackcheckout', { bubbles: true }));
+        el.dispatchEvent(new CustomEvent('rackbag', { detail: { count: bag.count }, bubbles: true }));
         return ok;
       });
     },
+    pay: () => bag.pay(),
+    payRects() { return bag.payRects(renderer.domElement.getBoundingClientRect()); },   // the ways to pay and the bag, on screen (page px)
+    payHover: (k) => bag.payHover(k),            // 'qr', 'card' or null: the display shows which is pointed at
+    payLink: (q) => bag.payLink(q),              // the QR code's cells
+    // change the order at the counter: spots() gives, for each line, the box in page px where its pile
+    // stands (or null); editOpen returns the lines [{ key, id, name, price, size, n, removed }]
+    editOpen: (spots) => bag.editOpen(spots),
+    editSet: (lines) => bag.editSet(lines),
+    editSave: (lines) => bag.editSave(lines),
     // the label: where its lines are on screen (page px), what is written on them, and done
     labelLines() { return bag.labelLines(renderer.domElement.getBoundingClientRect()); },
     writeLabel(lines, active, caret) { bag.writeLabel(lines, active, caret); },

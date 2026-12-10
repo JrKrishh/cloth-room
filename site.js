@@ -126,6 +126,45 @@ const CSS = `
   body.cr-flow.cr-wrapping { overflow: hidden; }                /* the wrap takes the whole window: the page waits */
   body.cr-flow.cr-wrapping section.cr-rail .content-wrapper { opacity: 0; }
   @media (max-width: 760px) { body.cr-flow.cr-played section.cr-rail .content-wrapper { opacity: 0; } }
+  /* the counter: the page's buttons lie unseen over the display's two ways to pay, and over the bag */
+  .cr-pay[hidden], .cr-edit[hidden] { display: none; }
+  .cr-hit { position: fixed; z-index: 4; margin: 0; padding: 0; border: 0; background: transparent; border-radius: 14px; cursor: pointer; }
+  .cr-hit:focus-visible { outline: 2px solid #c9733f; outline-offset: 2px; }
+  .cr-pay .hint { position: fixed; z-index: 4; transform: translateX(-50%); white-space: nowrap; pointer-events: none; opacity: 0; animation: cr-in .6s ease .4s forwards; }
+  @keyframes cr-in { to { opacity: .85; } }
+  /* the order taken out of the bag: a place for each line's pile (the scene stands it there), its size, how many, out */
+  .cr-edit { position: fixed; inset: 0; z-index: 4; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 18px; padding: 32px 36px 36px;
+             animation: cr-show .45s ease .5s both; }   /* (as the piles come out of the bag) */
+  @keyframes cr-show { from { opacity: 0; } }
+  .cr-edit-h { text-align: center; }
+  .cr-edit-h .t { font: 340 clamp(30px, 3.4vw, 46px)/1 Fraunces, serif; font-variation-settings: "SOFT" 80; margin-top: 8px; }
+  .cr-edit-list { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 26px 40px; overflow-y: auto; }
+  .cr-line { width: 210px; display: grid; justify-items: center; align-content: start; gap: 8px; text-align: center; }
+  .cr-spot { width: 158px; height: 182px; }
+  .cr-line .name { font: 380 22px/1.15 Fraunces, serif; }
+  .cr-line .price { opacity: .75; }
+  .cr-line .cr-sizes, .cr-line .cr-qty, .cr-line .cr-row { display: flex; gap: 5px; align-items: center; }
+  .cr-line .cr-row { gap: 14px; }
+  .cr-edit .cr-sizes button, .cr-edit .cr-qty button, .cr-edit .cr-out { all: unset; box-sizing: border-box; cursor: pointer; height: 28px; min-width: 28px; padding: 0 7px;
+                    text-align: center; line-height: 26px; border: 1px solid rgba(239,231,218,.3); border-radius: 999px; transition: background .2s, color .2s, border-color .2s; }
+  .cr-edit .cr-sizes button[aria-checked=true] { background: #efe7da; color: #0e0c0a; border-color: #efe7da; }
+  .cr-edit .cr-qty button, .cr-edit .cr-out { border-color: transparent; }
+  .cr-edit .cr-qty button { font-size: 15px; }
+  .cr-edit .cr-out { opacity: .75; text-decoration: underline; text-underline-offset: 3px; }
+  .cr-edit .cr-sizes button:hover, .cr-edit .cr-qty button:hover { border-color: rgba(239,231,218,.75); }
+  .cr-edit button:focus-visible { outline: 1px solid #c9733f; outline-offset: 3px; }
+  .cr-edit button:disabled { opacity: .35; cursor: default; }
+  .cr-edit-foot { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .cr-edit-foot .sum { margin-right: 10px; opacity: .85; }
+  .cr-edit-foot .note { flex-basis: 100%; text-align: center; color: #e0a07a; }
+  .cr-edit-foot .note:empty { display: none; }
+  @media (max-width: 760px) {
+    .cr-edit { padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); gap: 12px; }
+    .cr-edit-list { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; align-content: stretch; gap: 14px; }
+    .cr-line { width: auto; grid-template-columns: 92px 1fr; justify-items: start; text-align: left; column-gap: 14px; row-gap: 6px; }
+    .cr-spot { width: 86px; height: 100px; grid-row: 1 / span 4; }
+    .cr-edit .cr-sizes button, .cr-edit .cr-qty button { height: 36px; min-width: 36px; line-height: 34px; }   /* a thumb's size */
+  }
 `;
 
 const HTML = `
@@ -147,6 +186,19 @@ const HTML = `
     <input class="lab-in" name="phone" type="tel" autocomplete="tel" maxlength="20" enterkeyhint="go" aria-label="Phone">
     <button class="cr-btn solid done" type="submit" data-f="labDone">Proceed to checkout</button>
   </form>
+  <div class="cr-pay" data-f="payUI" hidden>
+    <button class="cr-hit" type="button" data-f="payQr" aria-label="Scan to pay on your phone, or pay on this screen"></button>
+    <button class="cr-hit" type="button" data-f="payCard" aria-label="Pay by card"></button>
+    <button class="cr-hit" type="button" data-f="editBag" aria-label="Change your order"></button>
+    <div class="mono hint" data-f="payHint">Tap the bag to change your order</div>
+  </div>
+  <div class="cr-edit" data-f="editUI" role="dialog" aria-label="Change your order" hidden>
+    <div class="cr-edit-h"><div class="mono">Your bag</div><div class="t">Change your order</div></div>
+    <div class="cr-edit-list" data-f="editList"></div>
+    <div class="cr-edit-foot"><span class="mono sum" data-f="editSum"></span>
+      <button class="cr-btn" type="button" data-f="editCancel">Cancel</button><button class="cr-btn solid" type="button" data-f="editSave">Save</button>
+      <div class="mono note" data-f="editNote" aria-live="polite"></div></div>
+  </div>
 `;
 
 // ------------------------------------------------------------ Squarespace ---
@@ -191,6 +243,36 @@ async function cartPieces() {
     if (m) for (let i = 0; i < e.quantity; i++) out.push({ id: m[1].toLowerCase(), size: m[2] || null });
   }
   return out;
+}
+// The cart made to hold just these lines ([{ id, size, n }]: sizes changed, counts changed, lines taken
+// out at the counter), with the calls Squarespace's own cart page makes (a line's quantity set, a line
+// removed: checked live) and adds for sizes not yet in it. Lines that are not the rail's are left alone.
+async function syncCart(lines) {
+  const want = new Map();                                       // variant SKU -> { id, size, n }
+  for (const l of lines) {
+    const v = (await storeItem(l.id)).variants.find((x) => x.attributes && x.attributes.Size === l.size);
+    if (!v) throw new Error(`no ${l.size} of ${l.id}`);
+    const w = want.get(v.sku);
+    if (w) w.n += l.n; else want.set(v.sku, { id: l.id, size: l.size, n: l.n });
+  }
+  const got = (r) => { if (!r.ok) throw new Error(`cart: ${r.status}`); return r.json(); };
+  const now = await fetch(`/api/commerce/shopping-cart?crumb=${encodeURIComponent(crumb())}`, { credentials: 'same-origin' }).then(got);
+  const c = now.shoppingCart || now;
+  const line = (e, method, body) => fetch(`/api/3/commerce/cart/${encodeURIComponent(c.cartToken)}/items/${encodeURIComponent(e.id)}`, {
+    method, credentials: 'same-origin', body: body && JSON.stringify(body),
+    headers: { Accept: 'application/json', 'X-CSRF-Token': crumb(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+  }).then((r) => { if (!r.ok) throw new Error(`cart ${method}: ${r.status}`); });
+  for (const e of c.entries || []) {
+    const sku = (e.chosenVariant && e.chosenVariant.sku) || '';
+    if (!sku.startsWith('CR-')) continue;
+    const w = want.get(sku);
+    if (!w) await line(e, 'DELETE');
+    else { if (w.n !== e.quantity) await line(e, 'PUT', { quantity: w.n }); want.delete(sku); }
+  }
+  for (const w of want.values()) await addToCart(w.id, w.n, w.size);
+  const after = await fetch(`/api/commerce/shopping-cart?crumb=${encodeURIComponent(crumb())}`, { credentials: 'same-origin' }).then(got);
+  const n = (after.shoppingCart || after).totalQuantity;        // (the header's count, as addToCart does)
+  if (Number.isFinite(n)) for (const q of document.querySelectorAll('.sqs-cart-quantity')) q.textContent = n;
 }
 // Squarespace's own checkout for this cart (its token comes with the cart)
 async function checkoutUrl() {
@@ -249,6 +331,7 @@ async function mount(el) {
   }
   const played = () => document.body.classList.add('cr-played');   // they are browsing: a phone drops the headline
   const move = (d) => {
+    if (document.body.classList.contains('cr-wrapping')) return;   // (the rail waits behind the checkout)
     const i = rack.order.indexOf(rack.focus) + d;
     if (rack.category && i >= 0 && i < rack.order.length) { rack.setFocus(i); played(); }
   };
@@ -394,8 +477,140 @@ async function mount(el) {
     writeLabel();
   });
 
-  // checkout: the page steps aside while the bag is wrapped, labelled and handed over; then (on
-  // Squarespace) its own checkout takes delivery and payment
+  // The counter: the bag rung up beside the customer display. The page's buttons lie over the display's
+  // two ways to pay and over the bag (a tap on it changes the order), and follow the scene every frame
+  // while it waits. Either way to pay opens Squarespace's payment page here; the QR code on the display
+  // opens the same page on a phone.
+  const payUI = $('payUI');
+  function placePay() {
+    if (payUI.hidden) return;
+    const r = rack.payRects();
+    for (const [f, b] of [['payQr', r.qr], ['payCard', r.card], ['editBag', r.bag]]) Object.assign($(f).style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
+    Object.assign($('payHint').style, { left: `${r.bag.x + r.bag.w / 2}px`, top: `${Math.min(innerHeight - 30, r.bag.y + r.bag.h + 8)}px` });
+    requestAnimationFrame(placePay);
+  }
+  function closePay() { payUI.hidden = true; rack.payHover(null); }
+  async function payLink() {                     // the QR code: Squarespace's checkout for this cart (the stand-in page here)
+    try {
+      const url = new URL(SQS ? await checkoutUrl() : '/checkout', location.href).href;
+      const { default: qrcode } = await import('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm');
+      const q = qrcode(0, 'L');
+      q.addData(url);
+      q.make();
+      const n = q.getModuleCount(), dark = new Uint8Array(n * n);
+      for (let i = 0; i < n * n; i++) dark[i] = q.isDark(Math.floor(i / n), i % n) ? 1 : 0;
+      rack.payLink({ n, dark });
+    } catch (e) { console.warn('cloth room: no QR code for the payment page', e); }
+  }
+  el.addEventListener('rackcounter', () => {
+    payUI.hidden = false;
+    placePay();
+    payLink();
+  });
+  for (const [f, k] of [['payQr', 'qr'], ['payCard', 'card']]) {
+    const b = $(f);
+    b.onclick = () => { if (rack.pay()) closePay(); };
+    b.onpointerenter = b.onfocus = () => rack.payHover(k);
+    b.onpointerleave = b.onblur = () => rack.payHover(null);
+  }
+
+  // Changing the order at the counter: the bag opens and its lines stand before you, each in a place
+  // the page keeps for it, with its size, how many, and "take out"; saved, the shop's cart is changed to
+  // match (on Squarespace) and they go back in the bag; cancelled, they go back as they were
+  const editUI = $('editUI'), list = $('editList');
+  let lines = null;
+  function spots() {                             // where each line's pile stands: its place on the page (none if out of the list's view)
+    if (!lines) return [];
+    const v = list.getBoundingClientRect();
+    return lines.map((l) => {
+      const s = !l.removed && list.querySelector(`[data-key="${l.key}"] .cr-spot`);
+      if (!s) return null;
+      const r = s.getBoundingClientRect();
+      return r.bottom < v.top || r.top > v.bottom ? null : { x: r.left, y: r.top, w: r.width, h: r.height };
+    });
+  }
+  function fillLine(row, l) {
+    for (const b of row.querySelectorAll('.cr-sizes button')) b.setAttribute('aria-checked', String(b.textContent === l.size));
+    row.querySelector('.cr-qty span').textContent = l.n;
+    const [less, more] = row.querySelectorAll('[data-d]');
+    less.disabled = l.n <= 1;
+    more.disabled = l.n >= MAXQ;
+  }
+  function sumUp() {
+    const keep = lines.filter((l) => !l.removed), n = keep.reduce((a, l) => a + l.n, 0);
+    $('editSum').textContent = n ? `${n} ${n === 1 ? 'piece' : 'pieces'} · $${keep.reduce((a, l) => a + l.n * l.price, 0)}` : 'Nothing left in the bag';
+    $('editSave').textContent = n ? 'Save' : 'Empty the bag';
+  }
+  function lineRow(l) {
+    const row = document.createElement('div');
+    row.className = 'cr-line';
+    row.dataset.key = l.key;
+    row.innerHTML = `<div class="cr-spot" aria-hidden="true"></div><div class="name"></div><div class="mono price"></div>
+      <div class="mono cr-sizes" role="radiogroup"></div>
+      <div class="cr-row"><div class="mono cr-qty" role="group" aria-label="How many"><button type="button" data-d="-1" aria-label="One fewer">−</button><span aria-live="polite"></span><button type="button" data-d="1" aria-label="One more">+</button></div>
+        <button type="button" class="mono cr-out">Take out</button></div>`;
+    row.querySelector('.name').textContent = l.name;
+    row.querySelector('.price').textContent = `$${l.price} each`;
+    const sz = row.querySelector('.cr-sizes');
+    sz.setAttribute('aria-label', `Size: ${l.name}`);
+    const changed = () => { fillLine(row, l); rack.editSet(lines); sumUp(); };
+    for (const s of SIZES) {
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: s });
+      b.setAttribute('role', 'radio');
+      b.onclick = () => { l.size = s; changed(); };
+      sz.append(b);
+    }
+    for (const b of row.querySelectorAll('[data-d]')) b.onclick = () => { l.n = Math.max(1, Math.min(MAXQ, l.n + Number(b.dataset.d))); changed(); };
+    row.querySelector('.cr-out').onclick = () => {
+      l.removed = true;
+      rack.editSet(lines);
+      const next = row.nextElementSibling || row.previousElementSibling;
+      row.remove();
+      sumUp();
+      (next ? next.querySelector('button') : $('editSave')).focus({ preventScroll: true });
+    };
+    fillLine(row, l);
+    return row;
+  }
+  $('editBag').onclick = () => {
+    const got = rack.editOpen(spots);
+    if (!got) return;
+    lines = got;
+    closePay();
+    list.replaceChildren(...lines.map(lineRow));
+    sumUp();
+    $('editNote').textContent = '';
+    $('editSave').disabled = false;
+    editUI.hidden = false;
+    const first = list.querySelector('button');
+    if (first) first.focus({ preventScroll: true });
+  };
+  function closeEdit(keep) {                     // keep: the lines to keep (null: as they were)
+    if (!rack.editSave(keep)) return;
+    editUI.hidden = true;
+    lines = null;
+  }
+  const cancelEdit = () => { if (!$('editSave').disabled) closeEdit(null); };   // (not while the cart is being changed)
+  $('editCancel').onclick = cancelEdit;
+  $('editSave').onclick = async () => {
+    const keep = lines.filter((l) => !l.removed), save = $('editSave');
+    save.disabled = true;
+    save.textContent = 'Saving…';
+    try {
+      if (SQS) await syncCart(keep);
+    } catch (e) {
+      console.warn('cloth room: the cart could not be changed', e);
+      $('editNote').textContent = 'The bag could not be changed just now. Try again.';
+      save.disabled = false;
+      sumUp();
+      return;
+    }
+    closeEdit(keep);
+  };
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && lines && !editUI.hidden) cancelEdit(); });
+
+  // checkout: the page steps aside while the bag is wrapped, labelled, rung up and handed over; then
+  // (on Squarespace) its own checkout takes delivery and payment
   async function checkout() {
     if (!rack.bagCount) return;
     for (const f of ['add', 'checkout']) $(f).disabled = true;
