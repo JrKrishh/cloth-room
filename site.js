@@ -139,25 +139,27 @@ const HTML = `
 `;
 
 // ------------------------------------------------------------ Squarespace ---
-// The store's item id for a product, from its page's JSON view (fetched once per product).
-const itemIds = new Map();
-function itemId(id) {
-  if (!itemIds.has(id)) {
-    itemIds.set(id, fetch(`${SHOP}/p/${id}?format=json`, { credentials: 'same-origin' })
+// The store's item for a product, from its page's JSON view (fetched once per product): its id and
+// its variants (each product has a Size option, XS to XL: a variant per size, with its own SKU).
+const items = new Map();
+function storeItem(id) {
+  if (!items.has(id)) {
+    items.set(id, fetch(`${SHOP}/p/${id}?format=json`, { credentials: 'same-origin' })
       .then((r) => { if (!r.ok) throw new Error(`no product page for ${id} (${r.status})`); return r.json(); })
-      .then((j) => j.item.id)
-      .catch((e) => { itemIds.delete(id); throw e; }));
+      .then((j) => ({ id: j.item.id, variants: (j.item.structuredContent && j.item.structuredContent.variants) || [] }))
+      .catch((e) => { items.delete(id); throw e; }));
   }
-  return itemIds.get(id);
+  return items.get(id);
 }
 const crumb = () => decodeURIComponent((document.cookie.match(/(?:^|;\s*)crumb=([^;]+)/) || [])[1] || '');
-// put qty of the product in the cart (the endpoint Squarespace's own Add to Cart buttons use; it takes
-// a quantity: checked live, 2 on a line of 2 made 4). The size is not sent: the store's products have
-// no size variants (yet)
-async function addToCart(id, qty = 1) {
+// put qty of the product, in the size picked, in the cart (the endpoint Squarespace's own Add to Cart
+// buttons use: the size is the variant's SKU; it takes a quantity: checked live, 2 on a line of 2 made 4)
+async function addToCart(id, qty = 1, size = null) {
+  const it = await storeItem(id);
+  const v = it.variants.find((x) => x.attributes && x.attributes.Size === size);
   const r = await fetch(`/api/commerce/shopping-cart/entries?crumb=${encodeURIComponent(crumb())}`, {
     method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ itemId: await itemId(id), sku: null, additionalFields: 'null', quantity: qty }),
+    body: JSON.stringify({ itemId: it.id, sku: v ? v.sku : null, additionalFields: 'null', quantity: qty }),
   });
   if (!r.ok) throw new Error(`cart: ${r.status}`);
   const cart = await r.json();
@@ -288,7 +290,7 @@ async function mount(el) {
     try {
       const n = await rack.addToBag({ size, qty: n0 });    // folded and put in one by one
       if (n) qty = 1;
-      if (n && SQS) await addToCart(id, n).catch((e) => console.warn('cloth room: not added to the cart', e));
+      if (n && SQS) await addToCart(id, n, size).catch((e) => console.warn('cloth room: not added to the cart', e));
     } finally {
       tagButtons(false);
       setTimeout(() => { if (!$('add').disabled) document.body.classList.remove('cr-adding'); }, 1700);   // the bag goes down
