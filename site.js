@@ -237,6 +237,8 @@ async function cartPieces() {
   const r = await fetch(`/api/commerce/shopping-cart?crumb=${encodeURIComponent(crumb())}`, { credentials: 'same-origin' });
   if (!r.ok) throw new Error(`cart: ${r.status}`);       // (not read is not empty: the bag is left as it is)
   const cart = await r.json();
+  const n = (cart.shoppingCart || cart).totalQuantity;    // the header's cart count, kept in step with it too
+  if (Number.isFinite(n)) for (const q of document.querySelectorAll('.sqs-cart-quantity')) q.textContent = n;
   const out = [];
   for (const e of (cart.shoppingCart || cart).entries || []) {
     const m = /^CR-(.+?)(?:-(XS|S|M|L|XL))?$/.exec((e.chosenVariant && e.chosenVariant.sku) || '');
