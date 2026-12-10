@@ -88,7 +88,7 @@ const CSS = `
   /* in a page section: the rail is the section's backdrop and scrolls with the page */
   section.cr-rail, section.cr-before { min-height: 100vh !important; min-height: 100svh !important; }   /* and so is the screen before it, whatever height the section was given: Explore, then the rail */
   section.cr-rail { background: #0e0c0a; }
-  .cr-flow .cr { position: absolute; inset: 0; --cr-top: 28px; }
+  .cr-flow .cr { position: absolute; inset: 0; --cr-top: 28px; pointer-events: auto; }   /* Squarespace takes the pointer off a section's background: the rail takes it back */
   .cr-flow .cr-scene, .cr-flow .cr-cats, .cr-flow .cr-hero, .cr-flow .cr-tag, .cr-flow .cr-nav { position: absolute; }
   .cr.cr-native .cr-hero { display: none; }                     /* the section has its own headline blocks */
   body.cr-flow:not(.sqs-edit-mode-active) section.cr-rail .content-wrapper { pointer-events: none; transition: opacity .6s ease; }   /* a drag goes through to the cloth */
