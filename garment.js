@@ -407,6 +407,7 @@ export class Garment {
     P.forEach((p, v) => { if (F[v] !== B[v]) pairs.push(F[v], B[v]); });
     this.pairs = Int32Array.from(pairs);
     this.gap = gap;
+    this.back = -Infinity;   // a wall behind (z): the cloth does not go through it
 
     // what the hanger holds
     this.inv = new Float32Array(n).fill(1);
@@ -513,7 +514,7 @@ export class Garment {
       pr[k] = x; pr[k + 1] = y; pr[k + 2] = z;
       p[k] = x + vx * dt * fab.damping + nx * rel * fab.aero * dt2;
       p[k + 1] = y + vy * dt * fab.damping + (g + ny * rel * fab.aero) * dt2;
-      p[k + 2] = z + vz * dt * fab.damping + nz * rel * fab.aero * dt2;
+      p[k + 2] = Math.max(this.back, z + vz * dt * fab.damping + nz * rel * fab.aero * dt2);
     }
     const minGap = this.gap * 0.8;
     const top = TOP_Y + this.lift + 0.004;

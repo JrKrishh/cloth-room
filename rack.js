@@ -1,6 +1,6 @@
 // CLOTH ROOM "night rack": one category of the catalog hangs on a brass rack in a dark
-// boutique. A warm spotlight follows the piece in focus, cool rim light traces the others,
-// and a film pass adds depth of field, glow, grade and grain. The camera dollies along the
+// boutique. A warm spotlight follows the piece in focus and throws its shadow on the wall behind,
+// cool rim light traces the others, and a film pass adds depth of field, glow, grade and grain. The camera dollies along the
 // rack; changing category dims the lights while the rack is rehung. Native headings
 // (product names) pick the focus as they scroll past.
 //
@@ -18,6 +18,7 @@ import { createBag } from './bag.js';
 
 const SPACING = 1.05;
 const FLOOR_Y = -0.42;
+const WALL_Z = -1.1;         // the wall behind the rail: near enough to take the whole shadow of the garment in focus
 const STEP = 1 / 120;        // the cloth's time step for the garment in focus
 const SIDE_STEP = 1 / 60;    // a longer step for its neighbours, and for pre-settling
 const SETTLE = 60;           // before it is shown, each garment hangs for 1 s of simulated time:
@@ -85,21 +86,39 @@ const POST = /* glsl */ `
   }
 `;
 
+// Lime plaster, as a tile that repeats without a seam: soft patches a hand's width to an arm's length
+// across (the trowel's passes) under a fine grain. The spotlight falls on it, so it is seen.
 function plasterTexture() {
-  const cv = document.createElement('canvas');
-  cv.width = 512; cv.height = 512;
+  const S = 512, cv = document.createElement('canvas');
+  cv.width = cv.height = S;
   const g = cv.getContext('2d');
-  g.fillStyle = '#2b2520';
-  g.fillRect(0, 0, 512, 512);
-  for (let k = 0; k < 9000; k++) {
-    const r = Math.random();
-    g.fillStyle = r > 0.5 ? 'rgba(255,240,220,.025)' : 'rgba(0,0,0,.05)';
-    g.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 3, 1 + Math.random() * 3);
+  g.fillStyle = '#6b5a49';
+  g.fillRect(0, 0, S, S);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let k = 0; k < 150; k++) {
+    const x = rnd() * S, y = rnd() * S, r = 30 + rnd() * 120, lightP = rnd() > 0.5;
+    for (const dx of [-S, 0, S]) {
+      for (const dy of [-S, 0, S]) {
+        if (x + dx + r < 0 || x + dx - r > S || y + dy + r < 0 || y + dy - r > S) continue;
+        const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+        gr.addColorStop(0, lightP ? 'rgba(255,236,210,.07)' : 'rgba(20,12,6,.09)');
+        gr.addColorStop(1, lightP ? 'rgba(255,236,210,0)' : 'rgba(20,12,6,0)');
+        g.fillStyle = gr;
+        g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r);
+      }
+    }
   }
+  const im = g.getImageData(0, 0, S, S), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rnd() - 0.5) * 7;
+    d[i] += n; d[i + 1] += n; d[i + 2] += n;
+  }
+  g.putImageData(im, 0, 0);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(5, 3);
+  t.repeat.set(5, 8 / 3);
   return t;
 }
 
@@ -112,7 +131,7 @@ export function mountRack(el, opts = {}) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = !COARSE;
+  renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.VSMShadowMap;
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
@@ -124,12 +143,12 @@ export function mountRack(el, opts = {}) {
 
   // room: plaster wall, dark polished floor (both stretched to the rack's length)
   const plaster = plasterTexture();
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(1, 8), new THREE.MeshStandardMaterial({ map: plaster, roughness: 0.95 }));
-  wall.position.set(0, 1.5, -3.2);
-  wall.receiveShadow = true;
-  scene.add(wall);
+  const backWall = new THREE.Mesh(new THREE.PlaneGeometry(1, 8), new THREE.MeshStandardMaterial({ map: plaster, roughness: 0.95 }));
+  backWall.position.set(0, 1.5, WALL_Z);
+  backWall.receiveShadow = true;
+  scene.add(backWall);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 10),
-    new THREE.MeshStandardMaterial({ color: 0x1b1714, roughness: 0.42, metalness: 0.0 }));
+    new THREE.MeshStandardMaterial({ color: 0x3b332f, roughness: 0.42, metalness: 0.0 }));   // (dark, but not black: where the wall ends shows)
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, FLOOR_Y, 2);
   floor.receiveShadow = true;
@@ -160,22 +179,26 @@ export function mountRack(el, opts = {}) {
     rail.position.x = cx;
     ends[0].position.x = x0;
     ends[1].position.x = x1;
-    wall.scale.x = floor.scale.x = w;
-    wall.position.x = floor.position.x = cx;
-    plaster.repeat.x = w / 6;
+    backWall.scale.x = floor.scale.x = w;
+    backWall.position.x = floor.position.x = cx;
+    plaster.repeat.x = w / 3;
   }
   fitRoom(5);
 
-  // light: a warm spot that follows the focus, cool and warm rims, a little sky
-  const KEY = 28, FILL = 5, WASH = 120, HEMI = 0.45, ENV = 0.26;   // (the wall is near black: its pool needs a strong lamp)
-  const spot = new THREE.SpotLight(0xffdcb0, KEY, 12, 0.34, 0.85, 1.6);
-  spot.castShadow = !COARSE;
-  spot.shadow.intensity = 0.55;      // folds in shadow stay cloth, not black gashes
-  spot.shadow.mapSize.set(1024, 1024);
-  spot.shadow.radius = 8;
-  spot.shadow.blurSamples = 8;
+  // light: one warm spot beside the camera faces the piece in focus and throws its shadow on the wall
+  // behind it, as a shop's spotlight does; a cool and a warm rim from behind, a little sky
+  const KEY = 4.2, HEMI = 0.45, ENV = 0.26;
+  const WALL = 0.47;                 // how light the plaster reads under the lamp
+  const SHADOW = COARSE ? 512 : 1024;
+  const spot = new THREE.SpotLight(0xffdcb0, KEY, 14, 0.36, 0.55, 0);   // (no falloff with distance: the wall is lit as the garment is)
+  spot.castShadow = true;
+  spot.shadow.intensity = 0.9;
+  spot.shadow.mapSize.set(SHADOW, SHADOW);
+  spot.shadow.radius = SHADOW / 170;  // the soft edge a small lamp gives: about 3 cm on the wall
+  spot.shadow.blurSamples = COARSE ? 6 : 8;
   spot.shadow.bias = -0.0004;
-  spot.shadow.normalBias = 0.02;
+  spot.shadow.normalBias = 0;         // (an offset along the normal put every fold seen from its reverse side in its own shadow)
+  spot.shadow.camera.near = 1;
   scene.add(spot, spot.target);
   const RIM_L = 0.9, RIM_R = 0.7;   // (the rims follow the garment's exposure, as the key does)
   const rimL = new THREE.DirectionalLight(0xc6d2ff, RIM_L);   // a pale blue, and not strong: on white cloth a deeper, stronger one painted the sleeves blue
@@ -188,14 +211,6 @@ export function mountRack(el, opts = {}) {
   scene.add(rimR);
   const hemi = new THREE.HemisphereLight(0x3b332b, 0x0b0908, HEMI);
   scene.add(hemi);
-  // a soft fill from the other side of the camera: the side of the garment turned from the key (a far
-  // sleeve, the inside of a fold) was pure black against the black room and read as a piece missing
-  const fill = new THREE.SpotLight(0xfff0de, FILL, 9, 0.5, 1, 1.4);
-  scene.add(fill, fill.target);
-  // the warm pool, on the wall right behind the garment in focus as the camera sees it: the garment
-  // stands out against it (it was a wide, faint wash down the rack: on a near-black wall, nothing to see)
-  const wash = new THREE.SpotLight(0xffb878, WASH, 14, 0.26, 1, 1.4);
-  scene.add(wash, wash.target);
 
   // add to bag: the garment in focus is folded into a paper bag lifted into view (bag.js)
   const bag = createBag({ scene, camera, renderer, calm: CALM, onLabel: () => el.dispatchEvent(new CustomEvent('racklabel', { bubbles: true })) });
@@ -208,7 +223,7 @@ export function mountRack(el, opts = {}) {
   let items = [];        // the category on the rail: built as they load, nearest the focus first
   let leaving = [];      // the previous category's garments, on show until the lights are down
   let loads = null;      // this category's loads in flight (older loads find their item dead)
-  let focus = 0, focusPos = 0, washX = 0;
+  let focus = 0, focusPos = 0;
   let phase = 'wait', fade = 0, litAt = 0, hungAt = 0;   // lights: 'out' going down, 'wait' rehanging in the dark, 'in'
   let switchT0 = performance.now(), switchMs = null, litMs = null;   // a switch: focus hung, lights fully up
 
@@ -284,10 +299,7 @@ export function mountRack(el, opts = {}) {
     const r = it.fabric.roughness, matt = Math.min(1, Math.max(0, (r - 0.3) / 0.5));
     return Math.min((e > 1 ? 1 + (e - 1) * matt : e) * (0.65 + 0.35 * r), 0.62 / Math.max(it.high || 0.3, 0.3));
   };
-  // ...and takes the fill, a lamp near the camera's own line, as a milky veil over its whole front: none
-  // for satin, little for nylon, all of it for cotton
-  const fillFor = (it) => (it && it.fabric ? Math.min(1, Math.max(0, (it.fabric.roughness - 0.35) / 0.4)) : 1);
-  let expo = 1, fillK = 1;
+  let expo = 1;
 
   function build(it) {
     const { meta, front, back } = it.asset;
@@ -297,6 +309,7 @@ export function mountRack(el, opts = {}) {
     const [bw, bh] = meta.size || [0.7, 0.8];
     const g = new Garment({ outline: meta.outline, tex: meta.tex, hold: it.product.hold }, fab,
       Math.max(COARSE ? 0.03 : 0.02, Math.sqrt(bw * bh / 1600)));
+    g.back = WALL_Z + 0.03;   // thrown back, it comes to rest against the wall
     const geo = new THREE.BufferGeometry();
     const nv = g.n + g.twin.length;   // (a seam point is drawn as two vertices)
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
@@ -315,15 +328,18 @@ export function mountRack(el, opts = {}) {
       map, normalMap: nrm, normalScale: new THREE.Vector2(fab.normal * 0.35, fab.normal * 0.35),
       roughness: fab.roughness, sheen: fab.sheen * 0.5, sheenRoughness: fab.sheenRoughness,
       sheenColor, anisotropy: fab.aniso, side: THREE.DoubleSide,
+      // ...and so is what it mirrors, the glossier the cloth the less of it: satin swaying into the lamp's
+      // mirror line went white across the whole chest (now it brightens, in its own colour)
+      specularColor: sheenColor, specularIntensity: Math.min(1, 0.3 + fab.roughness),
       alphaTest: 0.5,            // the photo's own edge is the silhouette
       alphaToCoverage: true,     // ...softened by the multisampling
     });
     const mesh = new THREE.Mesh(geo, [mat(front), mat(back)]);
-    mesh.castShadow = mesh.receiveShadow = !COARSE;
+    mesh.castShadow = mesh.receiveShadow = true;
     // every garment on the same slim bar with two clips, as the skirts hang (gripping shoulders, strap
     // tops or waistband)
     const hanger = makeHanger('clip', g.clips, meta.tex ? 0.01 : 0);
-    hanger.traverse((o) => { if (o.isMesh) o.castShadow = !COARSE; });
+    hanger.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     const group = new THREE.Group();
     group.position.x = it.k * SPACING;
     group.visible = false;
@@ -477,7 +493,6 @@ export function mountRack(el, opts = {}) {
     leaving = [];
     fitRoom(items.length);
     focusPos = focus;
-    washX = focus * SPACING;
     phase = 'wait';
     hungAt = performance.now();
   }
@@ -712,22 +727,18 @@ export function mountRack(el, opts = {}) {
     const bob = CALM ? 0 : Math.sin(t * 0.35) * 0.02;
     camera.position.set(fx - 1.15, TOP_Y - 0.28 + bob, 2.25);
     camera.lookAt(look);
-    spot.position.set(fx - 0.45, TOP_Y + 1.25, 2.6);
+    // The lamp stands in front of the garment, to the right of the camera and well above it: the shadow
+    // lies on the wall to the garment's left and lower. (Lower than 1.7 m, satin threw it back at the
+    // camera as a pale band across the chest.) On a narrow screen there is no wall to see that far left,
+    // so it stands nearer the camera's line: the shadow stays in view beside the garment.
+    const wide = Math.min(1, Math.max(0, (camera.aspect - 0.55) / 0.45));
+    spot.position.set(fx - 0.67 + 0.67 * wide, 1.85 - 0.1 * wide, 2.25);
     spot.target.position.set(fx, TOP_Y - 0.5, 0);
-    // (above the garment's top, so its mirror image as the camera sees it falls over the hanger, not as a
-    // bright band across the chest of everything satin or nylon)
-    fill.position.set(fx + 1.2, TOP_Y + 0.6, 2.5);
-    fill.target.position.set(fx, TOP_Y - 0.5, 0);
-    washX += (fx - washX) * (1 - Math.exp(-dt * 2.2));   // the pool follows the focus, a touch behind
-    wash.position.set(washX + 1.2, 3.0, 0.3);
-    // where the line from the camera through the garment meets the wall, and a little higher, so the
-    // whole pool stays on the wall
-    wash.target.position.set(washX + 1.76, 0.75, -3.2);
     bag.update(Math.min(wall, 0.1));
     const lit = 1 - 0.88 * bag.dim;                       // the room's lights go down while the bag is wrapped
     expo += (exposureFor(items[focus]) - expo) * (1 - Math.exp(-dt * 3));
-    fillK += (fillFor(items[focus]) - fillK) * (1 - Math.exp(-dt * 3));
-    spot.intensity = KEY * expo * lit; fill.intensity = FILL * expo * fillK * lit; wash.intensity = WASH * lit; rimL.intensity = RIM_L * expo * lit; rimR.intensity = RIM_R * expo * lit;
+    spot.intensity = KEY * expo * lit; rimL.intensity = RIM_L * expo * lit; rimR.intensity = RIM_R * expo * lit;
+    backWall.material.color.setScalar(WALL / expo);         // the lamp is set for the garment: the wall keeps its tone
     hemi.intensity = HEMI * lit;
     scene.environmentIntensity = ENV * (1 - 0.75 * bag.dim);
     if (later && !bag.busy) { const f = later; later = null; f(); }
@@ -777,7 +788,7 @@ export function mountRack(el, opts = {}) {
       category: cat && cat.id, focus: cat && cat.items[focus], items: items.length, shown: count('shown'), failed: count('failed'),
       phase, switchMs, litMs, scale: +scale.toFixed(3), live: live.map((it) => it.k), focusSpeed: +speed.toFixed(3), grabbing: !!grab,
       ms: { sim: +ms.sim.toFixed(2), sync: +ms.sync.toFixed(2), work: +ms.work.toFixed(2) },
-      light: { expo: +expo.toFixed(3), fill: +fillK.toFixed(3) },
+      light: { expo: +expo.toFixed(3), lamp: spot.position.toArray().map((v) => +v.toFixed(2)) },
       memory: { ...renderer.info.memory, programs: renderer.info.programs.length },
     };
   }
