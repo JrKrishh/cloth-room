@@ -126,7 +126,7 @@ export function mountRack(el, opts = {}) {
   if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   const canvas = renderer.domElement;
-  Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', cursor: 'grab', touchAction: 'none' });   // touches are ours (swipe, flick)
+  Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', cursor: 'grab', touchAction: opts.scroll ? 'pan-y' : 'none' });   // touches are ours (swipe, flick); in a page that scrolls, up and down is the page's
   el.appendChild(canvas);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
@@ -641,15 +641,35 @@ export function mountRack(el, opts = {}) {
   canvas.addEventListener('pointercancel', letGo);
 
   // ------------------------------------------------------------- frame ---
-  let visible = true;
-  new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(el);
+  // (in view: some of it shows; a section that only touches the window's edge counts as intersecting, and is not)
+  let visible = false;
+  new IntersectionObserver(([en]) => { visible = en.intersectionRatio >= 0.01; }, { threshold: [0, 0.01] }).observe(el);
   const look = new THREE.Vector3();
-  let acc = 0, sideAcc = 0, sideTick = 0, lastNow = performance.now(), t = 0, slow = 0, shrink = false, live = [];
+  let acc = 0, sideAcc = 0, sideTick = 0, lastNow = performance.now(), t = 0, slow = 0, shrink = false, live = [], unseen = 0;
+  const fetchMore = () => {
+    while (loads.n < LOADS) {
+      const it = nearest((x) => x.state === 'wait');
+      if (!it) break;
+      load(it);
+    }
+  };
   const ms = { sim: 0, sync: 0, work: 0 };
   const avg = (key, v) => { ms[key] += (v - ms[key]) * 0.05; };
   function tick(now) {
     requestAnimationFrame(tick);
-    if (!visible || !cat) { lastNow = now; return; }
+    if (!cat) { lastNow = now; return; }
+    if (!visible) {
+      // Further down the page than the window shows: garments go on being hung, and one frame in six
+      // is drawn unseen (shaders compiled, textures sent), so the rail is live the moment it is scrolled
+      // to. Once all of it hangs and is lit, nothing more is done.
+      const idle = phase === 'in' && fade === 1 && items.every((it) => it.state === 'shown' || it.state === 'failed');
+      unseen++;
+      if (idle || unseen % 6) {
+        if (!idle) { fetchMore(); work(8); }
+        lastNow = now;
+        return;
+      }
+    } else if (unseen) { unseen = 0; fade = 0; }   // scrolled to: the lights come up
     const wall = Math.min(Math.max((now - lastNow) / 1000, 0), 0.25);   // real time, for the lights
     const dt = Math.min(wall, 1 / 20);
     lastNow = now;
@@ -666,11 +686,7 @@ export function mountRack(el, opts = {}) {
       focusPos += (focus - focusPos) * (1 - Math.exp(-dt * 2.2));
       for (const it of items) if (it.state === 'ready') reveal(it);
     }
-    while (loads.n < LOADS) {
-      const it = nearest((x) => x.state === 'wait');
-      if (!it) break;
-      load(it);
-    }
+    fetchMore();
 
     // The piece in focus (and anything being lowered, pulled or blown) takes every 1/120 s step. Its
     // neighbours take one 1/60 s step per 1/60 s, at most one a frame, the next ones out every other

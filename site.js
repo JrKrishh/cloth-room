@@ -2,6 +2,8 @@
 // <div id="cloth-room" data-category="dresses"></div> (a Code Block), or into a div of its own on a page
 // whose header injection has <meta name="cloth-room" content="dresses">. The site's header injection:
 //   <script type="module" src="https://jrkrishh.github.io/cloth-room/site.js"></script>
+// In a Code Block the rail is that page section: as tall as the window, behind the section's own
+// blocks (a headline, say), scrolling with the page. Any link to #cloth-room goes to it.
 // On Squarespace, Add to bag also puts the product in the store's cart (each product's page is
 // /shop/p/<catalog id>), and after the wrap and the label, Checkout opens Squarespace's own checkout,
 // where the shopper gives their address, phone and payment.
@@ -14,6 +16,7 @@ if (!root && marker) {
 }
 const SQS = !!(window.Static && window.Static.SQUARESPACE_CONTEXT);
 const SHOP = (root && root.dataset.shop) || '/shop';
+const SECTION = root && root.closest('section');   // the page section it was put in, if any
 
 const CSS = `
   body.cr-on { overflow: hidden; background: #0e0c0a; }
@@ -82,6 +85,16 @@ const CSS = `
   }
   @media (max-height: 520px) { .cr-hero { display: none; } }   /* a phone on its side: no room for the line */
   body.cr-kb .cr-label .hint { display: none; }                 /* the keyboard is up: they are writing already */
+  /* in a page section: the rail is the section's backdrop and scrolls with the page */
+  section.cr-rail { min-height: 100vh; min-height: 100svh; background: #0e0c0a; }
+  .cr-flow .cr { position: absolute; inset: 0; --cr-top: 28px; }
+  .cr-flow .cr-scene, .cr-flow .cr-cats, .cr-flow .cr-hero, .cr-flow .cr-tag, .cr-flow .cr-nav { position: absolute; }
+  .cr.cr-native .cr-hero { display: none; }                     /* the section has its own headline blocks */
+  body.cr-flow:not(.sqs-edit-mode-active) section.cr-rail .content-wrapper { pointer-events: none; transition: opacity .6s ease; }   /* a drag goes through to the cloth */
+  body.cr-flow:not(.sqs-edit-mode-active) section.cr-rail .content-wrapper :is(a, button) { pointer-events: auto; }
+  body.cr-flow.cr-wrapping { overflow: hidden; }                /* the wrap takes the whole window: the page waits */
+  body.cr-flow.cr-wrapping section.cr-rail .content-wrapper { opacity: 0; }
+  @media (max-width: 760px) { body.cr-flow.cr-played section.cr-rail .content-wrapper { opacity: 0; } }
 `;
 
 const HTML = `
@@ -144,14 +157,21 @@ async function mount(el) {
   document.head.append(fonts, Object.assign(document.createElement('style'), { textContent: CSS }));
   el.classList.add('cr');
   el.innerHTML = HTML;
-  document.body.classList.add('cr-on');
   const head = document.querySelector('#header, header.header');
-  if (head) el.style.setProperty('--cr-top', `${head.getBoundingClientRect().height + 12}px`);
+  if (SECTION) {
+    document.body.classList.add('cr-flow');
+    SECTION.classList.add('cr-rail');
+    (SECTION.querySelector('.section-background') || SECTION).append(el);
+    if (SECTION.querySelector('.sqs-block-html')) el.classList.add('cr-native');
+    document.documentElement.style.scrollBehavior = 'smooth';   // Explore glides down to the rail
+  } else document.body.classList.add('cr-on');
+  // the categories sit under the site's header where it lies over the rail
+  if (head && (!SECTION || getComputedStyle(head).position === 'fixed')) el.style.setProperty('--cr-top', `${head.getBoundingClientRect().height + 12}px`);
   const $ = (f) => el.querySelector(`[data-f="${f}"]`);
   const cats = el.querySelector('.cr-cats');
 
   const { mountRack } = await import('./rack.js');
-  const rack = mountRack(el.querySelector('.cr-scene'), { category: el.dataset.category || 'dresses', product: el.dataset.product });
+  const rack = mountRack(el.querySelector('.cr-scene'), { category: el.dataset.category || 'dresses', product: el.dataset.product, scroll: !!SECTION });
   window.rack = rack;
 
   function markCategory() {
@@ -273,6 +293,7 @@ async function mount(el) {
   async function checkout() {
     if (!rack.bagCount) return;
     for (const f of ['add', 'checkout']) $(f).disabled = true;
+    if (SECTION) scrollTo({ top: SECTION.getBoundingClientRect().top + scrollY, behavior: 'instant' });   // the rail square in the window
     document.body.classList.add('cr-wrapping');
     let ok = false;
     try {
