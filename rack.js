@@ -9,7 +9,7 @@
 //
 // window.rack: setCategory(id), category, categories, products, setFocus(id | index), focus,
 // order, fps(), stats(). Bubbling events: 'rackcategory' (category id), 'rackfocus' (product id).
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 import {
   Garment, fabricOf, surfaceNormal, studioEnvironment, makeHanger, TOP_Y, RAIL_Y,
   loadCatalog, loadGarment, freeDecoded, disposeGarment,
@@ -26,6 +26,10 @@ const SETTLE = 60;           // before it is shown, each garment hangs for 1 s o
 const LIFT = 0.35;           // garments that appear in view are lowered onto the rail from this high
 const LOADS = 3;             // garments loading at once
 const COARSE = window.matchMedia('(pointer: coarse)').matches;
+// A phone's narrow view shows the garment in focus and little else: it hangs only the few either side
+// of it (more as the focus moves on) and takes down those left far behind, so a long rail costs it
+// neither the data nor the memory of hanging every piece at once
+const NEAR = COARSE ? 3 : Infinity;
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const POST = /* glsl */ `
@@ -94,6 +98,17 @@ const POST = /* glsl */ `
 function plasterTexture() {
   const S = 512, cv = document.createElement('canvas');
   cv.width = cv.height = S;
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(5, 8 / 3);
+  // painted in a task of its own (the lights are down for the room's first frames)
+  setTimeout(() => { paintPlaster(cv); t.needsUpdate = true; }, 0);
+  return t;
+}
+
+function paintPlaster(cv) {
+  const S = cv.width;
   const g = cv.getContext('2d');
   g.fillStyle = '#6b5a49';
   g.fillRect(0, 0, S, S);
@@ -118,11 +133,6 @@ function plasterTexture() {
     d[i] += n; d[i + 1] += n; d[i + 2] += n;
   }
   g.putImageData(im, 0, 0);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(5, 8 / 3);
-  return t;
 }
 
 export function mountRack(el, opts = {}) {
@@ -140,8 +150,7 @@ export function mountRack(el, opts = {}) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0e0c0a);
-  scene.environment = studioEnvironment(renderer);
-  scene.environmentIntensity = 0.26;
+  scene.environmentIntensity = 0.26;   // (scene.environment: set up below, in a task of its own)
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
 
   // room: plaster wall, dark polished floor (both stretched to the rack's length)
@@ -214,6 +223,8 @@ export function mountRack(el, opts = {}) {
   scene.add(rimR);
   const hemi = new THREE.HemisphereLight(0x3b332b, 0x0b0908, HEMI);
   scene.add(hemi);
+
+  const roomParts = scene.children.slice();   // the room itself (its shaders are compiled in the background: precompile)
 
   // add to bag: the garment in focus is folded into a paper bag lifted into view (bag.js)
   const bag = createBag({
@@ -358,6 +369,8 @@ export function mountRack(el, opts = {}) {
     group.visible = false;
     group.add(mesh, hanger);
     scene.add(group);
+    it.compiled = false;           // shown once its shaders are ready (precompile)
+    it.compiling = precompile(group).then(() => { it.compiled = true; });
     renderer.initTexture(front);   // upload now, not mid-dolly when the camera first sees it
     renderer.initTexture(back);
     freeDecoded(it.asset);
@@ -394,7 +407,7 @@ export function mountRack(el, opts = {}) {
 
   function reveal(it) {
     const g = it.g;
-    if (!CALM && Math.abs(it.k - focusPos) < 3.5) {   // in view: lower it onto the rail
+    if (!CALM && Math.abs(it.k - focusPos) < (COARSE ? 1.5 : 3.5)) {   // in view: lower it onto the rail (a phone sees little beside the focus)
       for (let i = 1; i < g.pos.length; i += 3) { g.pos[i] += LIFT; g.prev[i] += LIFT; }
       g.lift = LIFT;
       sync(it);
@@ -422,11 +435,17 @@ export function mountRack(el, opts = {}) {
     if (gustItem === it) gustItem = null;
     if (it.group) {
       scene.remove(it.group);
-      it.mesh.geometry.dispose();
-      for (const m of it.mesh.material) m.dispose();
-      it.nrm.dispose();
+      // (its materials go once its shaders are ready: three's check on a compile in progress throws on a freed one)
+      const free = () => { it.mesh.geometry.dispose(); for (const m of it.mesh.material) m.dispose(); it.nrm.dispose(); };
+      if (it.compiled) free(); else it.compiling.then(free);
     }
     if (it.asset) disposeGarment(it.asset);
+  }
+
+  // a garment taken down (see NEAR): in its place on the rail, one waiting to be hung again
+  function unhang(it) {
+    disposeItem(it);
+    return { id: it.id, k: it.k, product: it.product, fabric: it.fabric, phase: it.phase, state: 'wait' };
   }
 
   // the mesh takes the cloth's new shape; its normals (as computeVertexNormals, five times faster) also
@@ -468,7 +487,7 @@ export function mountRack(el, opts = {}) {
     const until = performance.now() + budget;
     let built = false, busy = false;
     for (const it of [...items].sort((a, b) => rank(a) - rank(b))) {
-      if (it.state === 'loaded' && !built) { build(it); built = busy = true; }
+      if (it.state === 'loaded' && !built && scene.environment) { build(it); built = busy = true; }   // (its shaders depend on the environment)
       if (it.state === 'settling' && settle(it, until, !busy)) busy = true;
       if (performance.now() >= until) break;
     }
@@ -517,6 +536,8 @@ export function mountRack(el, opts = {}) {
     const i = typeof k === 'number' ? k : cat.items.indexOf(k);
     if (!Number.isInteger(i) || i < 0 || i >= cat.items.length || i === focus) return;
     focus = i;
+    // (a phone: what is now well out of reach comes down; a little slack, so a flick back and forth does not rehang it)
+    items.forEach((it, j) => { if (Math.abs(j - focus) > NEAR + 2 && it.state !== 'wait' && it.state !== 'failed') items[j] = unhang(it); });
     el.dispatchEvent(new CustomEvent('rackfocus', { detail: cat.items[i], bubbles: true }));
   }
 
@@ -574,7 +595,44 @@ export function mountRack(el, opts = {}) {
   const postScene = new THREE.Scene();
   postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
   const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  bag.warm(rt);          // the bag's shaders, compiled for the target the scene is drawn into
+  // Shaders compile in the background where the browser can (KHR_parallel_shader_compile): a program
+  // drawn before it is ready stalls the whole page until the driver has finished it (the cloth's took
+  // half a second on a desktop, longer on a phone). So the room is not drawn until its programs are
+  // ready (the lights are down until then anyway), nor a garment shown before its own are. Compiled
+  // for the target set at the call: the film pass's, as they are drawn.
+  function precompile(obj, cam = camera, into = scene, target = rt) {
+    const was = renderer.getRenderTarget();
+    renderer.setRenderTarget(target);
+    const p = renderer.compileAsync(obj, cam, into);
+    renderer.setRenderTarget(was);
+    return p;
+  }
+  // ...and the depth pass that cuts each garment's shadow to its photo's outline (compileAsync does not
+  // reach the shadow's own programs; this one has the same settings, so the shadow finds it compiled)
+  const depthTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  depthTex.needsUpdate = true;
+  const depthWarm = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01),
+    new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: depthTex, alphaTest: 0.5, side: THREE.DoubleSide }));
+  depthWarm.castShadow = depthWarm.receiveShadow = true;   // (kept: disposing it would delete the program)
+  // The rest of the setting up, each part in a task of its own: the page stays answerable meanwhile
+  // (on a phone this was one task of almost two seconds). Nothing is drawn until it is done.
+  let roomReady = false;
+  const nextTask = () => new Promise((r) => setTimeout(r, 0));
+  (async () => {
+    await nextTask();
+    scene.environment = studioEnvironment(renderer);   // (before anything is compiled: the programs depend on it)
+    await nextTask();
+    bag.warm(rt);        // the bag's shaders, compiled for the target the scene is drawn into
+    await nextTask();
+    // The room's own parts only, not the scene: a garment or a piece in the bag that is in a compile and
+    // taken down before it ends would stop it (three's check throws on a freed material), and the room
+    // would stay dark. And three seconds at most: a compile that never reports back (a lost context).
+    await Promise.race([
+      Promise.all([...roomParts.map((o) => precompile(o)), precompile(depthWarm), precompile(postScene, postCam, postScene, null)]),
+      new Promise((r) => setTimeout(r, 3000)),
+    ]);
+    roomReady = true;
+  })();
 
   let scale = Math.min(window.devicePixelRatio || 1, COARSE ? 1.5 : 1.75);
   function resize() {
@@ -659,14 +717,20 @@ export function mountRack(el, opts = {}) {
   let visible = false;
   new IntersectionObserver(([en]) => { visible = en.intersectionRatio >= 0.01; }, { threshold: [0, 0.01] }).observe(el);
   const look = new THREE.Vector3();
-  let acc = 0, sideAcc = 0, sideTick = 0, lastNow = performance.now(), t = 0, slow = 0, shrink = false, live = [], unseen = 0;
+  let acc = 0, sideAcc = 0, sideTick = 0, lastNow = performance.now(), t = 0, slow = 0, rescale = false, live = [], unseen = 0;
+  // (the resolution's steps down, see the end of tick: the times of the last 90 frames counted for them)
+  let trial = null, settled = false, lastWork = 0, seen = 0, wasHanging = false;
+  const recent = new Float32Array(90);
+  const meanOf = (a) => a.reduce((s, v) => s + v, 0) / a.length;
   const fetchMore = () => {
     while (loads.n < LOADS) {
-      const it = nearest((x) => x.state === 'wait');
+      const it = nearest((x) => x.state === 'wait' && Math.abs(x.k - focus) <= NEAR);
       if (!it) break;
       load(it);
     }
   };
+  // every garment that is to hang now is hung (a phone leaves those far from the focus waiting)
+  const allHung = () => items.every((it) => it.state === 'shown' || it.state === 'failed' || (it.state === 'wait' && Math.abs(it.k - focus) > NEAR));
   const ms = { sim: 0, sync: 0, work: 0 };
   const avg = (key, v) => { ms[key] += (v - ms[key]) * 0.05; };
   // resolves true once ok() holds (checked every frame), false if it has not after wait ms
@@ -682,7 +746,7 @@ export function mountRack(el, opts = {}) {
       // Further down the page than the window shows: garments go on being hung, and one frame in six
       // is drawn unseen (shaders compiled, textures sent), so the rail is live the moment it is scrolled
       // to. Once all of it hangs and is lit, nothing more is done.
-      const idle = phase === 'in' && fade === 1 && items.every((it) => it.state === 'shown' || it.state === 'failed');
+      const idle = phase === 'in' && fade === 1 && allHung();
       unseen++;
       if (idle || unseen % 6) {
         if (!idle) { fetchMore(); work(8); }
@@ -704,7 +768,7 @@ export function mountRack(el, opts = {}) {
     }
     if (phase !== 'out') {
       focusPos += (focus - focusPos) * (1 - Math.exp(-dt * 2.2));
-      for (const it of items) if (it.state === 'ready') reveal(it);
+      for (const it of items) if (it.state === 'ready' && it.compiled) reveal(it);
     }
     fetchMore();
 
@@ -754,8 +818,9 @@ export function mountRack(el, opts = {}) {
     // more time for hanging while the lights are down, just after, or while one near the focus is missing
     const urgent = now - litAt < 1500 || items.some((it) => Math.abs(it.k - focus) <= 2 && it.state !== 'shown' && it.state !== 'failed');
     // (none while a garment goes into the bag: building the rest would stutter the fold)
-    const busy = bag.busy ? false : work(phase === 'wait' ? 28 : phase === 'out' ? 4 : urgent ? 12 : 5);
-    avg('sim', c1 - c0); avg('sync', c2 - c1); avg('work', performance.now() - c2);
+    if (!bag.busy) work(phase === 'wait' ? 28 : phase === 'out' ? 4 : urgent ? 12 : 5);
+    const c3 = performance.now();
+    avg('sim', c1 - c0); avg('sync', c2 - c1); avg('work', c3 - c2);
 
     // camera: three-quarter view from the front left, the rack running back into the room
     const fx = focusPos * SPACING;
@@ -785,19 +850,46 @@ export function mountRack(el, opts = {}) {
     post.uniforms.uTime.value = now / 1000;
     post.uniforms.uFade.value = fade * fade * (3 - 2 * fade);
 
-    // a step down in resolution is applied here, before drawing: resizing the canvas clears it, and
+    // a change of resolution is applied here, before drawing: resizing the canvas clears it, and
     // resizing after the frame was drawn showed one blank frame
-    if (shrink) { shrink = false; resize(); }
-    renderer.setRenderTarget(rt);
-    renderer.render(scene, camera);
-    renderer.setRenderTarget(null);
-    renderer.render(postScene, postCam);
+    if (rescale) { rescale = false; resize(); }
+    if (roomReady) {
+      renderer.setRenderTarget(rt);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      renderer.render(postScene, postCam);
+    }
 
-    // resolution steps down on a slow machine (frames spent hanging garments, or on a garment going
-    // into the bag, do not count)
-    if (phase === 'in' && fade === 1 && !busy && !bag.busy) {
-      slow = dt > 0.026 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 40 && scale > 0.7) { scale *= 0.88; slow = 0; shrink = true; }
+    // resolution steps down on a slow machine. Each step is on trial: kept only if the frames then come
+    // faster. Where the time goes to the cloth itself (a slow phone's), a smaller picture is only
+    // blurrier: the step is taken back, and no more are tried. Not counted: a frame after one that
+    // spent more than 8 ms building or settling garments (the time measured for a frame is what the
+    // frame before it cost), nor one while a garment goes into the bag. (Light settling counts: on a
+    // long rail it goes on for a long while, too long to wait on a slow GPU.)
+    const counts = lastWork < 8;
+    lastWork = c3 - c2;
+    if (phase === 'in' && fade === 1 && counts && !bag.busy) {
+      // frames are compared only with frames like themselves: the count starts again when the rail
+      // finishes hanging, or begins again
+      const hanging = !allHung();
+      if (hanging !== wasHanging) { wasHanging = hanging; seen = 0; }
+      recent[seen++ % recent.length] = wall;
+      if (trial && ++trial.n === recent.length + 10) {
+        // (judged on the frames after the first ten at the new size, against as many before it. If the
+        // count started again meanwhile, the step is taken back and tried later; given up for good only
+        // when the rail is still and a smaller picture was not at least a tenth faster)
+        const same = seen > trial.n;
+        if (!same || meanOf(recent) > trial.frame * 0.9) {
+          scale = trial.scale; rescale = true; settled = same && !hanging;
+          slow = -60;   // (not tried again at once: each change of size reallocates the film's buffers)
+        }
+        trial = null;
+      }
+      slow = dt > 0.026 ? slow + 1 : slow > 0 ? slow - 1 : slow;
+      if (slow > 40 && scale > 0.7 && !trial && !settled && seen >= recent.length) {
+        trial = { scale, frame: meanOf(recent), n: 0 };
+        scale *= 0.88; slow = 0; rescale = true;
+      }
     }
   }
   requestAnimationFrame(tick);

@@ -9,7 +9,7 @@
 //
 // Headings on the page that start with a product name ("HEAVY TEE", ...) swap
 // the garment as they pass the reading line, so native text blocks drive it.
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 
 export const RAIL_Y = 1.2;
 export const TOP_Y = RAIL_Y - 0.17;   // the garment's top edge sits here, on the hanger

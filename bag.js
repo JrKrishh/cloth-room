@@ -11,7 +11,7 @@
 // to scan with a phone, or a card). A tap on the bag opens it: the pieces come out and stand in front of
 // you, the counter out of focus behind, to be changed (size, how many, taken out); put back, the tissue
 // is folded over them again. Paid, the bag is handed down to you.
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 import { TOP_Y } from './garment.js';
 
 const W = 0.36, H = 0.40, D = 0.14;                  // the bag, in metres
@@ -475,14 +475,15 @@ function buildCounter(renderer) {
 function buildBag(renderer) {
   const face = Object.assign(document.createElement('canvas'), { width: 720, height: 800 });
   const side = Object.assign(document.createElement('canvas'), { width: 256, height: 800 });
-  drawPaper(face, true);
-  drawPaper(side, false);
   const faceTex = new THREE.CanvasTexture(face), sideTex = new THREE.CanvasTexture(side);
   for (const t of [faceTex, sideTex]) {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   }
-  if (document.fonts) document.fonts.ready.then(() => { drawPaper(face, true); faceTex.needsUpdate = true; });
+  // painted once the fonts are in (the logo is set in them), in a task of its own: the rail is being set
+  // up meanwhile, and the bag is not seen before the first "Add to bag"
+  const paint = () => { drawPaper(face, true); drawPaper(side, false); faceTex.needsUpdate = sideTex.needsUpdate = true; };
+  setTimeout(() => (document.fonts ? document.fonts.ready : Promise.resolve()).then(paint), 0);
   const grain = grainNormal();
   const paper = (map, sided) => new THREE.MeshStandardMaterial({
     map, roughness: 0.86, normalMap: grain, normalScale: new THREE.Vector2(0.35, 0.35), side: sided,
