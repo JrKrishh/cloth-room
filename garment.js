@@ -12,6 +12,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 
 export const RAIL_Y = 1.2;
+export const RAIL_R = 0.016;          // the rail's radius: hooks rest on its top
 export const TOP_Y = RAIL_Y - 0.17;   // the garment's top edge sits here, on the hanger
 const SLIP = 0.008;                   // how far the back panel may slide, in its plane, from behind the front (m)
 
@@ -484,6 +485,7 @@ export class Garment {
 
   reset(lift) {
     this.lift = lift;
+    this.slide = 0;      // how far along the rail it still has to slide into place (rack.js)
     for (let i = 0; i < this.n; i++) {
       const k = i * 3;
       this.pos[k] = this.flat[k];
@@ -569,7 +571,7 @@ export class Garment {
         for (let i = 0; i < this.n; i++) {
           if (!inv[i]) continue;
           const k = i * 3, q = this.lraPin[i] * 3;
-          const ax = this.flat[q], ay = this.flat[q + 1] + TOP_Y + this.lift, az = this.flat[q + 2];
+          const ax = this.flat[q] + this.slide, ay = this.flat[q + 1] + TOP_Y + this.lift, az = this.flat[q + 2];
           const dx = p[k] - ax, dy = p[k + 1] - ay, dz = p[k + 2] - az;
           const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
           if (d > this.lraLen[i]) {
@@ -586,7 +588,7 @@ export class Garment {
       if (this.pinned) {
         for (const i of this.pins) {
           const k = i * 3;
-          p[k] = this.flat[k]; p[k + 1] = this.flat[k + 1] + TOP_Y + this.lift; p[k + 2] = this.flat[k + 2];
+          p[k] = this.flat[k] + this.slide; p[k + 1] = this.flat[k + 1] + TOP_Y + this.lift; p[k + 2] = this.flat[k + 2];
         }
       }
     }
@@ -794,9 +796,23 @@ function wallTexture() {
 // clips where the garment is held (clipX). All hangers share one set of geometries and materials,
 // so a rack can hang and drop garments without freeing any of them.
 let PARTS = null;
+// The hook: one wire from the bar up under the rail, round its front, over its top and down behind it.
+// Its inside rests on the rail's top, so the hanger hangs from the rail and can slide along it (y0: where
+// the wire leaves the bar).
+function hookGeometry(y0) {
+  const R = 0.022, W = 0.0035;                 // the bend's radius (to the middle of the wire) and the wire's
+  const cy = RAIL_Y + RAIL_R - (R - W);        // the bend's centre, 2.5 mm under the rail's
+  const pts = [[y0, 0], [TOP_Y + 0.09, 0], [cy - 0.046, 0.006], [cy - 0.025, 0.016]].map(([y, z]) => new THREE.Vector3(0, y, z));
+  // in front of the rail, over it, to the tip behind it: a tip any lower peeks out under the rail from
+  // the rack's low camera as a loose speck
+  for (let a = -20; a <= 190; a += 10) {
+    const r = a * Math.PI / 180;
+    pts.push(new THREE.Vector3(0, cy + R * Math.sin(r), R * Math.cos(r)));
+  }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 72, W, 8, false);
+}
 function hangerParts() {
   if (PARTS) return PARTS;
-  const hookY = TOP_Y + 0.02;
   const curve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-0.215, TOP_Y - 0.055, 0), new THREE.Vector3(-0.11, TOP_Y - 0.02, 0),
     new THREE.Vector3(0, TOP_Y + 0.008, 0), new THREE.Vector3(0.11, TOP_Y - 0.02, 0),
@@ -806,9 +822,8 @@ function hangerParts() {
     wood: new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.55 }),
     metal: new THREE.MeshStandardMaterial({ color: 0xb9b3a8, metalness: 1, roughness: 0.3 }),
     grip: new THREE.MeshStandardMaterial({ color: 0x2c2826, metalness: 0.3, roughness: 0.6 }),   // the clips: dark, matt
-    neck: new THREE.CylinderGeometry(0.0035, 0.0035, RAIL_Y - hookY - 0.02, 8),
-    neckY: (RAIL_Y + hookY) / 2 - 0.01,
-    hook: new THREE.TorusGeometry(0.03, 0.0035, 8, 24, Math.PI * 1.35),
+    hookWood: hookGeometry(TOP_Y + 0.008),     // (from inside the bar it rises from)
+    hookClip: hookGeometry(TOP_Y + 0.03),
     woodBar: new THREE.TubeGeometry(curve, 40, 0.011, 10, false),
     clipBar: new THREE.CylinderGeometry(0.006, 0.006, 1, 10),
     clip: new THREE.BoxGeometry(0.034, 0.05, 0.03),
@@ -823,14 +838,7 @@ export function makeHanger(kind, clips = [-0.15, 0.15], inset = 0) {
   const at = clips.map((c) => (Array.isArray(c) ? c : [c, 0]));
   const P = hangerParts();
   const g = new THREE.Group();
-  const neck = new THREE.Mesh(P.neck, P.metal);
-  neck.position.set(0, P.neckY, 0);
-  g.add(neck);
-  const hook = new THREE.Mesh(P.hook, P.metal);
-  hook.rotation.y = Math.PI / 2;
-  hook.rotation.z = -Math.PI * 0.18;
-  hook.position.set(0, RAIL_Y - 0.002, 0);
-  g.add(hook);
+  g.add(new THREE.Mesh(kind === 'wood' ? P.hookWood : P.hookClip, P.metal));
   if (kind === 'wood') {
     const bar = new THREE.Mesh(P.woodBar, P.wood);
     bar.castShadow = true;

@@ -11,7 +11,7 @@
 // order, fps(), stats(). Bubbling events: 'rackcategory' (category id), 'rackfocus' (product id).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 import {
-  Garment, fabricOf, surfaceNormal, studioEnvironment, makeHanger, TOP_Y, RAIL_Y,
+  Garment, fabricOf, surfaceNormal, studioEnvironment, makeHanger, TOP_Y, RAIL_Y, RAIL_R,
   loadCatalog, loadGarment, freeDecoded, disposeGarment,
 } from './garment.js';
 import { createBag } from './bag.js';
@@ -23,7 +23,8 @@ const STEP = 1 / 120;        // the cloth's time step for the garment in focus
 const SIDE_STEP = 1 / 60;    // a longer step for its neighbours, and for pre-settling
 const SETTLE = 60;           // before it is shown, each garment hangs for 1 s of simulated time:
                              // it drapes instead of hanging as a flat board
-const LIFT = 0.35;           // garments that appear in view are lowered onto the rail from this high
+const SLIDE = 0.3;           // garments that appear in view slide along the rail into place, from this far
+const SLIDE_T = 1.1;         // ...over this long (s), easing in and out: the cloth trails, then swings
 const LOADS = 6;             // garments loading at once (each waits mostly on the network, not on this page)
 const COARSE = window.matchMedia('(pointer: coarse)').matches;
 // A phone's narrow view shows the garment in focus and little else: it hangs only the few either side
@@ -168,7 +169,7 @@ export function mountRack(el, opts = {}) {
 
   // rack: brass rail on two uprights with feet, as long as the category
   const brass = new THREE.MeshStandardMaterial({ color: 0xb48a4e, metalness: 1, roughness: 0.28 });
-  const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1, 24), brass);
+  const rail = new THREE.Mesh(new THREE.CylinderGeometry(RAIL_R, RAIL_R, 1, 24), brass);
   rail.rotation.z = Math.PI / 2;
   rail.position.y = RAIL_Y;
   rail.castShadow = true;
@@ -407,18 +408,22 @@ export function mountRack(el, opts = {}) {
 
   function reveal(it) {
     const g = it.g;
-    if (!CALM && Math.abs(it.k - focusPos) < (COARSE ? 1.5 : 3.5)) {   // in view: lower it onto the rail (a phone sees little beside the focus)
-      for (let i = 1; i < g.pos.length; i += 3) { g.pos[i] += LIFT; g.prev[i] += LIFT; }
-      g.lift = LIFT;
+    // in view: it slides along the rail into place from the far side, its hook riding the rail (lowered
+    // from above, it fell through the rail); a phone sees little beside the focus
+    if (!CALM && Math.abs(it.k - focusPos) < (COARSE ? 1.5 : 3.5)) {
+      const d = it.k < focus ? -SLIDE : SLIDE;
+      for (let i = 0; i < g.pos.length; i += 3) { g.pos[i] += d; g.prev[i] += d; }
+      g.slide = it.from = d;
+      it.slid = 0;
       sync(it);
     }
-    it.hanger.position.y = g.lift;
+    it.hanger.position.x = g.slide;
     it.group.visible = true;
     it.state = 'shown';
     if (it.k === focus && switchMs === null) switchMs = Math.round(performance.now() - switchT0);
   }
 
-  // the folded one went into the bag: hang a fresh one (settled out of sight, then lowered onto the rail)
+  // the folded one went into the bag: hang a fresh one (settled out of sight, then slid along the rail into place)
   function restock(it) {
     if (it.dead || !it.g) return;
     it.g.reset(0);
@@ -781,9 +786,13 @@ export function mountRack(el, opts = {}) {
       for (const it of list) {
         if (it.state !== 'shown') continue;
         const g = it.g;
-        if (g.lift > 0) { g.lift = g.lift > 0.0005 ? g.lift * Math.exp(-dt * 6.5) : 0; it.hanger.position.y = g.lift; }
+        if (g.slide) {
+          const u = Math.min(1, (it.slid += dt) / SLIDE_T);
+          g.slide = u < 1 ? it.from * (1 - u * u * u * (u * (u * 6 - 15) + 10)) : 0;   // (smootherstep)
+          it.hanger.position.x = g.slide;
+        }
         const r = Math.abs(it.k - c);
-        if (r === 0 || g.lift > 0 || (grab && grab.it === it) || (gustItem === it && gust.s > 0.01)) fine.push(it);
+        if (r === 0 || g.slide || (grab && grab.it === it) || (gustItem === it && gust.s > 0.01)) fine.push(it);
         else if (r <= 1 && !COARSE) side.push(it);   // (a phone's narrow view hardly shows them: only the focus moves there)
       }
     }
@@ -935,7 +944,7 @@ export function mountRack(el, opts = {}) {
     fps: () => new Promise((r) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f); else r(+(n / 3).toFixed(1)); }; requestAnimationFrame(f); }),
     stats,
     // fold the garment in focus into the bag, qty of it one after another: one is folded and put in, a
-    // fresh one is hung and lowered onto the rail, then that one is folded too. Resolves with how many
+    // fresh one is hung and slid along the rail into place, then that one is folded too. Resolves with how many
     // went in (0: none); fires 'rackbag' after each
     async addToBag({ size = null, qty = 1 } = {}) {
       const it = cat && items[focus];
@@ -943,7 +952,7 @@ export function mountRack(el, opts = {}) {
       bag.hold = qty > 1;                              // the bag stays up between them
       try {
         for (; n < qty; n++) {
-          if (n && !(await when(() => items[focus] === it && it.state === 'shown' && it.g.lift < 0.01 && !bag.busy, 8000))) break;
+          if (n && !(await when(() => items[focus] === it && it.state === 'shown' && Math.abs(it.g.slide) < 0.01 && !bag.busy, 8000))) break;
           if (!it || items[focus] !== it || it.state !== 'shown' || phase !== 'in' || bag.busy) break;
           if (grab && grab.it === it) letGo();
           if (gustItem === it) gustItem = null;
