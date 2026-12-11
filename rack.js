@@ -24,7 +24,7 @@ const SIDE_STEP = 1 / 60;    // a longer step for its neighbours, and for pre-se
 const SETTLE = 60;           // before it is shown, each garment hangs for 1 s of simulated time:
                              // it drapes instead of hanging as a flat board
 const LIFT = 0.35;           // garments that appear in view are lowered onto the rail from this high
-const LOADS = 3;             // garments loading at once
+const LOADS = 6;             // garments loading at once (each waits mostly on the network, not on this page)
 const COARSE = window.matchMedia('(pointer: coarse)').matches;
 // A phone's narrow view shows the garment in focus and little else: it hangs only the few either side
 // of it (more as the focus moves on) and takes down those left far behind, so a long rail costs it

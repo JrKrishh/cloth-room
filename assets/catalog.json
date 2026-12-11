@@ -201,7 +201,9 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "240 gsm cotton jersey · Boxy fit",
-   "photo": "heavy-tee"
+   "photo": "heavy-tee",
+   "front": "heavy-tee_front.webp",
+   "back": "heavy-tee_back.webp"
   },
   "stripe-tee": {
    "name": "Stripe tee",
@@ -210,7 +212,9 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "200 gsm yarn-dyed jersey",
-   "photo": "stripe-tee"
+   "photo": "stripe-tee",
+   "front": "stripe-tee_front.webp",
+   "back": "stripe-tee_back.webp"
   },
   "gingham-dress": {
    "name": "Gingham dress",
@@ -219,7 +223,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton poplin · A-line midi",
-   "photo": "gingham-dress"
+   "photo": "gingham-dress",
+   "front": "gingham-dress_front.webp"
   },
   "slip-dress": {
    "name": "Slip dress",
@@ -228,7 +233,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Satin · Bias cut midi",
-   "photo": "slip-dress"
+   "photo": "slip-dress",
+   "front": "slip-dress_front.webp"
   },
   "track-pants": {
    "name": "Track pants",
@@ -237,7 +243,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Recycled tricot · Tapered, cuffed",
-   "photo": "track-pants"
+   "photo": "track-pants",
+   "front": "track-pants_front.webp"
   },
   "pocket-tee": {
    "name": "Pocket tee",
@@ -246,7 +253,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton jersey · Chest pocket",
-   "photo": "pocket-tee"
+   "photo": "pocket-tee",
+   "front": "pocket-tee_front.webp"
   },
   "ringer-tee": {
    "name": "Ringer tee",
@@ -255,7 +263,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton jersey · Contrast rib",
-   "photo": "ringer-tee"
+   "photo": "ringer-tee",
+   "front": "ringer-tee_front.webp"
   },
   "raglan-tee": {
    "name": "Raglan tee",
@@ -264,7 +273,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton jersey · Three-quarter sleeves",
-   "photo": "raglan-tee"
+   "photo": "raglan-tee",
+   "front": "raglan-tee_front.webp"
   },
   "henley-tee": {
    "name": "Henley tee",
@@ -273,7 +283,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Slub jersey · Three-button placket",
-   "photo": "henley-tee"
+   "photo": "henley-tee",
+   "front": "henley-tee_front.webp"
   },
   "crop-tee": {
    "name": "Boxy crop tee",
@@ -282,7 +293,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton jersey · Cropped boxy fit",
-   "photo": "crop-tee"
+   "photo": "crop-tee",
+   "front": "crop-tee_front.webp"
   },
   "vneck-tee": {
    "name": "V-neck tee",
@@ -291,7 +303,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Pima cotton · Regular fit",
-   "photo": "vneck-tee"
+   "photo": "vneck-tee",
+   "front": "vneck-tee_front.webp"
   },
   "longline-tee": {
    "name": "Longline tee",
@@ -300,7 +313,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton jersey · Curved hem",
-   "photo": "longline-tee"
+   "photo": "longline-tee",
+   "front": "longline-tee_front.webp"
   },
   "slub-tee": {
    "name": "Slub tee",
@@ -309,7 +323,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Slub cotton · Relaxed fit",
-   "photo": "slub-tee"
+   "photo": "slub-tee",
+   "front": "slub-tee_front.webp"
   },
   "rib-tee": {
    "name": "Rib tee",
@@ -318,7 +333,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Rib-knit cotton · Fitted",
-   "photo": "rib-tee"
+   "photo": "rib-tee",
+   "front": "rib-tee_front.webp"
   },
   "tiedye-tee": {
    "name": "Tie-dye tee",
@@ -327,7 +343,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Hand-dyed cotton · Relaxed fit",
-   "photo": "tiedye-tee"
+   "photo": "tiedye-tee",
+   "front": "tiedye-tee_front.webp"
   },
   "oversized-tee": {
    "name": "Oversized tee",
@@ -336,7 +353,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Heavy jersey · Drop shoulder",
-   "photo": "oversized-tee"
+   "photo": "oversized-tee",
+   "front": "oversized-tee_front.webp"
   },
   "oxford-shirt": {
    "name": "Oxford shirt",
@@ -345,7 +363,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton oxford · Button-down collar",
-   "photo": "oxford-shirt"
+   "photo": "oxford-shirt",
+   "front": "oxford-shirt_front.webp"
   },
   "linen-shirt": {
    "name": "Linen shirt",
@@ -354,7 +373,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Washed linen · Relaxed fit",
-   "photo": "linen-shirt"
+   "photo": "linen-shirt",
+   "front": "linen-shirt_front.webp"
   },
   "denim-shirt": {
    "name": "Denim shirt",
@@ -363,7 +383,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "8 oz denim · Two pockets",
-   "photo": "denim-shirt"
+   "photo": "denim-shirt",
+   "front": "denim-shirt_front.webp"
   },
   "flannel-shirt": {
    "name": "Flannel shirt",
@@ -372,7 +393,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Brushed flannel · Buffalo check",
-   "photo": "flannel-shirt"
+   "photo": "flannel-shirt",
+   "front": "flannel-shirt_front.webp"
   },
   "camp-shirt": {
    "name": "Camp shirt",
@@ -381,7 +403,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Rayon · Cuban collar",
-   "photo": "camp-shirt"
+   "photo": "camp-shirt",
+   "front": "camp-shirt_front.webp"
   },
   "pinstripe-shirt": {
    "name": "Pinstripe shirt",
@@ -390,7 +413,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton poplin · Pinstripe",
-   "photo": "pinstripe-shirt"
+   "photo": "pinstripe-shirt",
+   "front": "pinstripe-shirt_front.webp"
   },
   "cord-overshirt": {
    "name": "Cord overshirt",
@@ -399,7 +423,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Corduroy · Patch pockets",
-   "photo": "cord-overshirt"
+   "photo": "cord-overshirt",
+   "front": "cord-overshirt_front.webp"
   },
   "black-shirt": {
    "name": "Black poplin shirt",
@@ -408,7 +433,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton poplin · Slim fit",
-   "photo": "black-shirt"
+   "photo": "black-shirt",
+   "front": "black-shirt_front.webp"
   },
   "silk-blouse": {
    "name": "Silk blouse",
@@ -417,7 +443,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Washed silk · Concealed placket",
-   "photo": "silk-blouse"
+   "photo": "silk-blouse",
+   "front": "silk-blouse_front.webp"
   },
   "resort-shirt": {
    "name": "Resort shirt",
@@ -426,7 +453,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Viscose · Palm print",
-   "photo": "resort-shirt"
+   "photo": "resort-shirt",
+   "front": "resort-shirt_front.webp"
   },
   "grandad-shirt": {
    "name": "Grandad shirt",
@@ -435,7 +463,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton · Band collar",
-   "photo": "grandad-shirt"
+   "photo": "grandad-shirt",
+   "front": "grandad-shirt_front.webp"
   },
   "gingham-shirt": {
    "name": "Gingham shirt",
@@ -444,7 +473,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton poplin · Small check",
-   "photo": "gingham-shirt"
+   "photo": "gingham-shirt",
+   "front": "gingham-shirt_front.webp"
   },
   "utility-shirt": {
    "name": "Utility shirt",
@@ -453,7 +483,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton twill · Flap pockets",
-   "photo": "utility-shirt"
+   "photo": "utility-shirt",
+   "front": "utility-shirt_front.webp"
   },
   "cable-sweater": {
    "name": "Cable sweater",
@@ -462,7 +493,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Chunky wool · Cable knit",
-   "photo": "cable-sweater"
+   "photo": "cable-sweater",
+   "front": "cable-sweater_front.webp"
   },
   "fisherman-sweater": {
    "name": "Fisherman sweater",
@@ -471,7 +503,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Wool · Fisherman rib",
-   "photo": "fisherman-sweater"
+   "photo": "fisherman-sweater",
+   "front": "fisherman-sweater_front.webp"
   },
   "cardigan": {
    "name": "Cardigan",
@@ -480,7 +513,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Lambswool · V-neck",
-   "photo": "cardigan"
+   "photo": "cardigan",
+   "front": "cardigan_front.webp"
   },
   "mock-neck": {
    "name": "Mock neck",
@@ -489,7 +523,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Merino · Fine gauge",
-   "photo": "mock-neck"
+   "photo": "mock-neck",
+   "front": "mock-neck_front.webp"
   },
   "stripe-sweater": {
    "name": "Stripe sweater",
@@ -498,7 +533,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton knit · Breton stripe",
-   "photo": "stripe-sweater"
+   "photo": "stripe-sweater",
+   "front": "stripe-sweater_front.webp"
   },
   "sweatshirt": {
    "name": "Crew sweatshirt",
@@ -507,7 +543,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Loopback cotton · Crew neck",
-   "photo": "sweatshirt"
+   "photo": "sweatshirt",
+   "front": "sweatshirt_front.webp"
   },
   "half-zip": {
    "name": "Half-zip sweater",
@@ -516,7 +553,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Wool blend · Half zip",
-   "photo": "half-zip"
+   "photo": "half-zip",
+   "front": "half-zip_front.webp"
   },
   "sweater-vest": {
    "name": "Sweater vest",
@@ -525,7 +563,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Lambswool · Argyle",
-   "photo": "sweater-vest"
+   "photo": "sweater-vest",
+   "front": "sweater-vest_front.webp"
   },
   "turtleneck": {
    "name": "Turtleneck",
@@ -534,7 +573,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Rib wool · Fold-over collar",
-   "photo": "turtleneck"
+   "photo": "turtleneck",
+   "front": "turtleneck_front.webp"
   },
   "knit-polo": {
    "name": "Knit polo",
@@ -543,7 +583,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton knit · Short sleeve",
-   "photo": "knit-polo"
+   "photo": "knit-polo",
+   "front": "knit-polo_front.webp"
   },
   "track-jacket": {
    "name": "Track jacket",
@@ -552,7 +593,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Recycled tricot · Zip front",
-   "photo": "track-jacket"
+   "photo": "track-jacket",
+   "front": "track-jacket_front.webp"
   },
   "denim-jacket": {
    "name": "Denim jacket",
@@ -561,7 +603,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "12 oz denim · Trucker",
-   "photo": "denim-jacket"
+   "photo": "denim-jacket",
+   "front": "denim-jacket_front.webp"
   },
   "bomber": {
    "name": "Bomber jacket",
@@ -570,7 +613,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Nylon · Ribbed trims",
-   "photo": "bomber"
+   "photo": "bomber",
+   "front": "bomber_front.webp"
   },
   "chore-coat": {
    "name": "Chore coat",
@@ -579,7 +623,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton twill · Three pockets",
-   "photo": "chore-coat"
+   "photo": "chore-coat",
+   "front": "chore-coat_front.webp"
   },
   "quilted-jacket": {
    "name": "Quilted jacket",
@@ -588,7 +633,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Diamond quilt · Snap front",
-   "photo": "quilted-jacket"
+   "photo": "quilted-jacket",
+   "front": "quilted-jacket_front.webp"
   },
   "windbreaker": {
    "name": "Windbreaker",
@@ -597,7 +643,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Ripstop nylon · Colour block",
-   "photo": "windbreaker"
+   "photo": "windbreaker",
+   "front": "windbreaker_front.webp"
   },
   "cord-jacket": {
    "name": "Cord jacket",
@@ -606,7 +653,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Wide-wale corduroy · Patch pockets",
-   "photo": "cord-jacket"
+   "photo": "cord-jacket",
+   "front": "cord-jacket_front.webp"
   },
   "varsity-jacket": {
    "name": "Varsity jacket",
@@ -615,7 +663,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Wool body · Striped rib",
-   "photo": "varsity-jacket"
+   "photo": "varsity-jacket",
+   "front": "varsity-jacket_front.webp"
   },
   "harrington": {
    "name": "Harrington jacket",
@@ -624,7 +673,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton twill · Check lining",
-   "photo": "harrington"
+   "photo": "harrington",
+   "front": "harrington_front.webp"
   },
   "coach-jacket": {
    "name": "Coach jacket",
@@ -633,7 +683,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Nylon · Snap front",
-   "photo": "coach-jacket"
+   "photo": "coach-jacket",
+   "front": "coach-jacket_front.webp"
   },
   "linen-blazer": {
    "name": "Linen blazer",
@@ -642,7 +693,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Linen · Unstructured",
-   "photo": "linen-blazer"
+   "photo": "linen-blazer",
+   "front": "linen-blazer_front.webp"
   },
   "wrap-dress": {
    "name": "Wrap dress",
@@ -651,7 +703,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Crepe · Wrap front",
-   "photo": "wrap-dress"
+   "photo": "wrap-dress",
+   "front": "wrap-dress_front.webp"
   },
   "shirt-dress": {
    "name": "Shirt dress",
@@ -660,7 +713,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton twill · Button front",
-   "photo": "shirt-dress"
+   "photo": "shirt-dress",
+   "front": "shirt-dress_front.webp"
   },
   "tshirt-dress": {
    "name": "T-shirt dress",
@@ -669,7 +723,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton jersey · Knee length",
-   "photo": "tshirt-dress"
+   "photo": "tshirt-dress",
+   "front": "tshirt-dress_front.webp"
   },
   "sundress": {
    "name": "Sundress",
@@ -678,7 +733,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Cotton · Tiered skirt",
-   "photo": "sundress"
+   "photo": "sundress",
+   "front": "sundress_front.webp"
   },
   "floral-maxi": {
    "name": "Floral maxi",
@@ -687,7 +743,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Georgette · Flutter sleeves",
-   "photo": "floral-maxi"
+   "photo": "floral-maxi",
+   "front": "floral-maxi_front.webp"
   },
   "linen-midi": {
    "name": "Linen midi",
@@ -696,7 +753,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Linen · Wide straps",
-   "photo": "linen-midi"
+   "photo": "linen-midi",
+   "front": "linen-midi_front.webp"
   },
   "knit-dress": {
    "name": "Knit dress",
@@ -705,7 +763,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Rib knit · Long sleeves",
-   "photo": "knit-dress"
+   "photo": "knit-dress",
+   "front": "knit-dress_front.webp"
   },
   "polka-dress": {
    "name": "Polka dot dress",
@@ -714,7 +773,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Crepe · Puff sleeves",
-   "photo": "polka-dress"
+   "photo": "polka-dress",
+   "front": "polka-dress_front.webp"
   },
   "smock-dress": {
    "name": "Smock dress",
@@ -723,7 +783,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton poplin · Puff sleeves",
-   "photo": "smock-dress"
+   "photo": "smock-dress",
+   "front": "smock-dress_front.webp"
   },
   "tiered-maxi": {
    "name": "Tiered maxi",
@@ -732,7 +793,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Cotton voile · Thin straps",
-   "photo": "tiered-maxi"
+   "photo": "tiered-maxi",
+   "front": "tiered-maxi_front.webp"
   },
   "denim-pinafore": {
    "name": "Denim pinafore",
@@ -741,7 +803,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Denim · Bib front",
-   "photo": "denim-pinafore"
+   "photo": "denim-pinafore",
+   "front": "denim-pinafore_front.webp"
   },
   "sweater-dress": {
    "name": "Sweater dress",
@@ -750,7 +813,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Wool blend · Crew neck",
-   "photo": "sweater-dress"
+   "photo": "sweater-dress",
+   "front": "sweater-dress_front.webp"
   },
   "babydoll": {
    "name": "Babydoll dress",
@@ -759,7 +823,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Chiffon · Puff sleeves",
-   "photo": "babydoll"
+   "photo": "babydoll",
+   "front": "babydoll_front.webp"
   },
   "halter-dress": {
    "name": "Halter dress",
@@ -768,7 +833,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Satin · Halter neck",
-   "photo": "halter-dress"
+   "photo": "halter-dress",
+   "front": "halter-dress_front.webp"
   },
   "puff-mini": {
    "name": "Puff sleeve mini",
@@ -777,7 +843,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton poplin · Puff sleeves",
-   "photo": "puff-mini"
+   "photo": "puff-mini",
+   "front": "puff-mini_front.webp"
   },
   "velvet-dress": {
    "name": "Velvet dress",
@@ -786,7 +853,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Velvet · Long sleeves",
-   "photo": "velvet-dress"
+   "photo": "velvet-dress",
+   "front": "velvet-dress_front.webp"
   },
   "satin-midi": {
    "name": "Satin midi",
@@ -795,7 +863,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Satin · Bias cut",
-   "photo": "satin-midi"
+   "photo": "satin-midi",
+   "front": "satin-midi_front.webp"
   },
   "broderie-dress": {
    "name": "Broderie dress",
@@ -804,7 +873,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Broderie anglaise · Wide straps",
-   "photo": "broderie-dress"
+   "photo": "broderie-dress",
+   "front": "broderie-dress_front.webp"
   },
   "floral-midi": {
    "name": "Floral midi",
@@ -813,7 +883,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Crepe · Flutter sleeves",
-   "photo": "floral-midi"
+   "photo": "floral-midi",
+   "front": "floral-midi_front.webp"
   },
   "button-midi": {
    "name": "Button midi",
@@ -822,7 +893,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Linen · Button front",
-   "photo": "button-midi"
+   "photo": "button-midi",
+   "front": "button-midi_front.webp"
   },
   "knit-mini": {
    "name": "Knit mini",
@@ -831,7 +903,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Merino · Long sleeves",
-   "photo": "knit-mini"
+   "photo": "knit-mini",
+   "front": "knit-mini_front.webp"
   },
   "pleated-midi": {
    "name": "Pleated midi skirt",
@@ -840,7 +913,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Plissé · Elastic waist",
-   "photo": "pleated-midi"
+   "photo": "pleated-midi",
+   "front": "pleated-midi_front.webp"
   },
   "denim-mini": {
    "name": "Denim mini",
@@ -849,7 +923,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Denim · Front pockets",
-   "photo": "denim-mini"
+   "photo": "denim-mini",
+   "front": "denim-mini_front.webp"
   },
   "a-line-skirt": {
    "name": "A-line skirt",
@@ -858,7 +933,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Cotton · Knee length",
-   "photo": "a-line-skirt"
+   "photo": "a-line-skirt",
+   "front": "a-line-skirt_front.webp"
   },
   "slip-skirt": {
    "name": "Slip skirt",
@@ -867,7 +943,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Satin · Bias cut",
-   "photo": "slip-skirt"
+   "photo": "slip-skirt",
+   "front": "slip-skirt_front.webp"
   },
   "tiered-skirt": {
    "name": "Tiered maxi skirt",
@@ -876,7 +953,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Cotton · Tiered",
-   "photo": "tiered-skirt"
+   "photo": "tiered-skirt",
+   "front": "tiered-skirt_front.webp"
   },
   "wrap-skirt": {
    "name": "Wrap skirt",
@@ -885,7 +963,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Crepe · Floral",
-   "photo": "wrap-skirt"
+   "photo": "wrap-skirt",
+   "front": "wrap-skirt_front.webp"
   },
   "cord-mini": {
    "name": "Cord mini",
@@ -894,7 +973,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Corduroy · A-line",
-   "photo": "cord-mini"
+   "photo": "cord-mini",
+   "front": "cord-mini_front.webp"
   },
   "linen-skirt": {
    "name": "Linen skirt",
@@ -903,7 +983,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Linen · Midi",
-   "photo": "linen-skirt"
+   "photo": "linen-skirt",
+   "front": "linen-skirt_front.webp"
   },
   "plaid-skirt": {
    "name": "Plaid skirt",
@@ -912,7 +993,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Wool blend · Pleated",
-   "photo": "plaid-skirt"
+   "photo": "plaid-skirt",
+   "front": "plaid-skirt_front.webp"
   },
   "tennis-skirt": {
    "name": "Tennis skirt",
@@ -921,7 +1003,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Stretch jersey · Pleated",
-   "photo": "tennis-skirt"
+   "photo": "tennis-skirt",
+   "front": "tennis-skirt_front.webp"
   },
   "chinos": {
    "name": "Chinos",
@@ -930,7 +1013,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Cotton twill · Straight leg",
-   "photo": "chinos"
+   "photo": "chinos",
+   "front": "chinos_front.webp"
   },
   "wide-trousers": {
    "name": "Wide-leg trousers",
@@ -939,7 +1023,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Wool blend · Pleated",
-   "photo": "wide-trousers"
+   "photo": "wide-trousers",
+   "front": "wide-trousers_front.webp"
   },
   "cargo-pants": {
    "name": "Cargo pants",
@@ -948,7 +1033,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Cotton ripstop · Side pockets",
-   "photo": "cargo-pants"
+   "photo": "cargo-pants",
+   "front": "cargo-pants_front.webp"
   },
   "linen-trousers": {
    "name": "Linen trousers",
@@ -957,7 +1043,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Linen · Drawstring",
-   "photo": "linen-trousers"
+   "photo": "linen-trousers",
+   "front": "linen-trousers_front.webp"
   },
   "pleated-trousers": {
    "name": "Pleated trousers",
@@ -966,7 +1053,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Wool · Front pleats",
-   "photo": "pleated-trousers"
+   "photo": "pleated-trousers",
+   "front": "pleated-trousers_front.webp"
   },
   "cord-trousers": {
    "name": "Cord trousers",
@@ -975,7 +1063,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Corduroy · Straight leg",
-   "photo": "cord-trousers"
+   "photo": "cord-trousers",
+   "front": "cord-trousers_front.webp"
   },
   "carpenter-pants": {
    "name": "Carpenter pants",
@@ -984,7 +1073,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Canvas · Hammer loop",
-   "photo": "carpenter-pants"
+   "photo": "carpenter-pants",
+   "front": "carpenter-pants_front.webp"
   },
   "black-jeans": {
    "name": "Black jeans",
@@ -993,7 +1083,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Stretch denim · Slim",
-   "photo": "black-jeans"
+   "photo": "black-jeans",
+   "front": "black-jeans_front.webp"
   },
   "white-jeans": {
    "name": "White jeans",
@@ -1002,7 +1093,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Denim · Straight leg",
-   "photo": "white-jeans"
+   "photo": "white-jeans",
+   "front": "white-jeans_front.webp"
   },
   "culottes": {
    "name": "Culottes",
@@ -1011,7 +1103,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Crepe · Cropped wide leg",
-   "photo": "culottes"
+   "photo": "culottes",
+   "front": "culottes_front.webp"
   },
   "paperbag-trousers": {
    "name": "Paperbag trousers",
@@ -1020,7 +1113,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Linen blend · Paperbag waist",
-   "photo": "paperbag-trousers"
+   "photo": "paperbag-trousers",
+   "front": "paperbag-trousers_front.webp"
   },
   "track-pants-green": {
    "name": "Track pants, green",
@@ -1029,7 +1123,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Recycled tricot · Tapered, cuffed",
-   "photo": "track-pants-green"
+   "photo": "track-pants-green",
+   "front": "track-pants-green_front.webp"
   },
   "track-pants-burgundy": {
    "name": "Track pants, burgundy",
@@ -1038,7 +1133,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Recycled tricot · Tapered, cuffed",
-   "photo": "track-pants-burgundy"
+   "photo": "track-pants-burgundy",
+   "front": "track-pants-burgundy_front.webp"
   },
   "track-jacket-green": {
    "name": "Track jacket, green",
@@ -1047,7 +1143,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Recycled tricot · Zip front",
-   "photo": "track-jacket-green"
+   "photo": "track-jacket-green",
+   "front": "track-jacket-green_front.webp"
   },
   "fleece-joggers": {
    "name": "Fleece joggers",
@@ -1056,7 +1153,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Brushed fleece · Cuffed",
-   "photo": "fleece-joggers"
+   "photo": "fleece-joggers",
+   "front": "fleece-joggers_front.webp"
   },
   "sweatpants": {
    "name": "Sweatpants",
@@ -1065,7 +1163,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Loopback cotton · Drawcord",
-   "photo": "sweatpants"
+   "photo": "sweatpants",
+   "front": "sweatpants_front.webp"
   },
   "nylon-track-pants": {
    "name": "Nylon track pants",
@@ -1074,7 +1173,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Crinkle nylon · Toggle hems",
-   "photo": "nylon-track-pants"
+   "photo": "nylon-track-pants",
+   "front": "nylon-track-pants_front.webp"
   },
   "wide-track-pants": {
    "name": "Wide track pants",
@@ -1083,7 +1183,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Tricot · Single stripe",
-   "photo": "wide-track-pants"
+   "photo": "wide-track-pants",
+   "front": "wide-track-pants_front.webp"
   },
   "warmup-jacket": {
    "name": "Warm-up jacket",
@@ -1092,7 +1193,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Nylon · Colour block",
-   "photo": "warmup-jacket"
+   "photo": "warmup-jacket",
+   "front": "warmup-jacket_front.webp"
   },
   "track-shorts": {
    "name": "Track shorts",
@@ -1101,7 +1203,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Tricot · Side stripes",
-   "photo": "track-shorts"
+   "photo": "track-shorts",
+   "front": "track-shorts_front.webp"
   },
   "denim-shorts": {
    "name": "Denim shorts",
@@ -1110,7 +1213,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Denim · Rolled hem",
-   "photo": "denim-shorts"
+   "photo": "denim-shorts",
+   "front": "denim-shorts_front.webp"
   },
   "chino-shorts": {
    "name": "Chino shorts",
@@ -1119,7 +1223,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Cotton twill · 7 inch",
-   "photo": "chino-shorts"
+   "photo": "chino-shorts",
+   "front": "chino-shorts_front.webp"
   },
   "linen-shorts": {
    "name": "Linen shorts",
@@ -1128,7 +1233,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Linen · Drawstring",
-   "photo": "linen-shorts"
+   "photo": "linen-shorts",
+   "front": "linen-shorts_front.webp"
   },
   "running-shorts": {
    "name": "Running shorts",
@@ -1137,7 +1243,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Lightweight nylon · Split hem",
-   "photo": "running-shorts"
+   "photo": "running-shorts",
+   "front": "running-shorts_front.webp"
   },
   "cargo-shorts": {
    "name": "Cargo shorts",
@@ -1146,7 +1253,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Cotton twill · Side pockets",
-   "photo": "cargo-shorts"
+   "photo": "cargo-shorts",
+   "front": "cargo-shorts_front.webp"
   },
   "board-shorts": {
    "name": "Board shorts",
@@ -1155,7 +1263,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Quick-dry · Wave print",
-   "photo": "board-shorts"
+   "photo": "board-shorts",
+   "front": "board-shorts_front.webp"
   },
   "bermuda-shorts": {
    "name": "Bermuda shorts",
@@ -1164,7 +1273,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Wool blend · Tailored",
-   "photo": "bermuda-shorts"
+   "photo": "bermuda-shorts",
+   "front": "bermuda-shorts_front.webp"
   },
   "sweat-shorts": {
    "name": "Sweat shorts",
@@ -1173,7 +1283,8 @@
    "hold": "clips",
    "hanger": "clip",
    "tag": "Fleece · Drawcord",
-   "photo": "sweat-shorts"
+   "photo": "sweat-shorts",
+   "front": "sweat-shorts_front.webp"
   },
   "rib-tank": {
    "name": "Rib tank",
@@ -1182,7 +1293,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Rib cotton · Fitted",
-   "photo": "rib-tank"
+   "photo": "rib-tank",
+   "front": "rib-tank_front.webp"
   },
   "satin-cami": {
    "name": "Satin cami",
@@ -1191,7 +1303,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Satin · Thin straps",
-   "photo": "satin-cami"
+   "photo": "satin-cami",
+   "front": "satin-cami_front.webp"
   },
   "linen-tank": {
    "name": "Linen tank",
@@ -1200,7 +1313,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Linen · Relaxed",
-   "photo": "linen-tank"
+   "photo": "linen-tank",
+   "front": "linen-tank_front.webp"
   },
   "racer-tank": {
    "name": "Racer tank",
@@ -1209,7 +1323,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Cotton jersey · Racerback",
-   "photo": "racer-tank"
+   "photo": "racer-tank",
+   "front": "racer-tank_front.webp"
   },
   "halter-top": {
    "name": "Halter top",
@@ -1218,7 +1333,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Knit · Halter neck",
-   "photo": "halter-top"
+   "photo": "halter-top",
+   "front": "halter-top_front.webp"
   },
   "crop-top": {
    "name": "Crop top",
@@ -1227,7 +1343,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Stretch jersey · Cropped",
-   "photo": "crop-top"
+   "photo": "crop-top",
+   "front": "crop-top_front.webp"
   },
   "peplum-top": {
    "name": "Peplum top",
@@ -1236,7 +1353,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton poplin · Peplum",
-   "photo": "peplum-top"
+   "photo": "peplum-top",
+   "front": "peplum-top_front.webp"
   },
   "broderie-top": {
    "name": "Broderie top",
@@ -1245,7 +1363,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Broderie anglaise · Short sleeves",
-   "photo": "broderie-top"
+   "photo": "broderie-top",
+   "front": "broderie-top_front.webp"
   },
   "knit-vest": {
    "name": "Knit vest",
@@ -1254,7 +1373,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Cotton knit · Buttoned",
-   "photo": "knit-vest"
+   "photo": "knit-vest",
+   "front": "knit-vest_front.webp"
   },
   "cotton-kurta": {
    "name": "Cotton kurta",
@@ -1263,7 +1383,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton · Mandarin collar",
-   "photo": "cotton-kurta"
+   "photo": "cotton-kurta",
+   "front": "cotton-kurta_front.webp"
   },
   "block-print-kurta": {
    "name": "Block print kurta",
@@ -1272,7 +1393,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Hand block print · Three-quarter sleeves",
-   "photo": "block-print-kurta"
+   "photo": "block-print-kurta",
+   "front": "block-print-kurta_front.webp"
   },
   "chikankari-kurta": {
    "name": "Chikankari kurta",
@@ -1281,7 +1403,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton · Hand embroidery",
-   "photo": "chikankari-kurta"
+   "photo": "chikankari-kurta",
+   "front": "chikankari-kurta_front.webp"
   },
   "short-kurta": {
    "name": "Short kurta",
@@ -1290,7 +1413,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Cotton · Mandarin collar",
-   "photo": "short-kurta"
+   "photo": "short-kurta",
+   "front": "short-kurta_front.webp"
   },
   "nehru-jacket": {
    "name": "Nehru jacket",
@@ -1299,7 +1423,8 @@
    "hold": "straps",
    "hanger": "wood",
    "tag": "Textured cotton · Mandarin collar",
-   "photo": "nehru-jacket"
+   "photo": "nehru-jacket",
+   "front": "nehru-jacket_front.webp"
   },
   "silk-kurta": {
    "name": "Silk kurta",
@@ -1308,7 +1433,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Raw silk · Long sleeves",
-   "photo": "silk-kurta"
+   "photo": "silk-kurta",
+   "front": "silk-kurta_front.webp"
   },
   "anarkali": {
    "name": "Anarkali",
@@ -1317,7 +1443,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Georgette · Flared",
-   "photo": "anarkali"
+   "photo": "anarkali",
+   "front": "anarkali_front.webp"
   },
   "linen-kurta": {
    "name": "Linen kurta",
@@ -1326,7 +1453,8 @@
    "hold": "shoulders",
    "hanger": "wood",
    "tag": "Linen · Long sleeves",
-   "photo": "linen-kurta"
+   "photo": "linen-kurta",
+   "front": "linen-kurta_front.webp"
   }
  }
 }

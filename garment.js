@@ -171,7 +171,13 @@ const getJSON = (url) => fetch(url).then((r) => {
   return r.json();
 });
 
-export const loadCatalog = () => getJSON(new URL('catalog.json', ASSETS));
+// photo -> its picture files, as the catalog names them (so they can load alongside its description)
+const pictures = new Map();
+
+export const loadCatalog = () => getJSON(new URL('catalog.json', ASSETS)).then((c) => {
+  for (const p of Object.values(c.products || {})) if (p.front) pictures.set(p.photo, p.back ? [p.front, p.back] : [p.front]);
+  return c;
+});
 
 // Textures decode off the main thread where the browser decodes ImageBitmaps right
 // (the same test three.js's GLTFLoader uses); elsewhere they load as plain images.
@@ -200,18 +206,31 @@ async function loadTexture(url) {
 
 const metas = new Map();   // photo -> its asset description (small, kept)
 
+const settled = (p) => p.then((value) => ({ status: 'fulfilled', value }), (reason) => ({ status: 'rejected', reason }));
+const drop = (r) => { if (r.status === 'fulfilled') disposeGarment({ front: r.value, back: r.value }); };
+
 // One garment's outline and textures, loaded fresh for each garment on the rail (each owns and
 // disposes its textures). An asset without a back photo shows its front on the back panel too.
+// Its pictures start loading alongside its description when the catalog names them, not after it:
+// one round trip less (a third of a second where the files come from far away).
 export async function loadGarment(photo) {
   if (!metas.has(photo)) {
     metas.set(photo, getJSON(new URL(`${photo}.json`, GARMENTS)).catch((e) => { metas.delete(photo); throw e; }));
   }
-  const meta = await metas.get(photo);
+  const early = new Map((pictures.get(photo) || []).map((f) => [f, settled(loadTexture(new URL(f, GARMENTS)))]));
+  let meta;
+  try {
+    meta = await metas.get(photo);
+  } catch (e) {
+    for (const p of early.values()) p.then(drop);
+    throw e;
+  }
   const files = meta.back ? [meta.front, meta.back] : [meta.front];
-  const got = await Promise.allSettled(files.map((f) => loadTexture(new URL(f, GARMENTS))));
+  const got = await Promise.all(files.map((f) => early.get(f) || settled(loadTexture(new URL(f, GARMENTS)))));
+  for (const [f, p] of early) if (!files.includes(f)) p.then(drop);   // (named by an older catalog)
   const bad = got.find((r) => r.status === 'rejected');
   if (bad) {
-    for (const r of got) if (r.status === 'fulfilled') disposeGarment({ front: r.value, back: r.value });
+    for (const r of got) drop(r);
     throw bad.reason;
   }
   const front = got[0].value;
