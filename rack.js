@@ -214,7 +214,9 @@ export function mountRack(el, opts = {}) {
   spot.shadow.camera.near = 1;
   scene.add(spot, spot.target);
   const RIM_L = 0.9, RIM_R = 0.7;   // (the rims follow the garment's exposure, as the key does)
-  const rimL = new THREE.DirectionalLight(0xc6d2ff, RIM_L);   // a pale blue, and not strong: on white cloth a deeper, stronger one painted the sleeves blue
+  // near white, a touch cool, and not strong: a pale blue one turned the inside of the gingham's red sleeve
+  // purple (and a deeper, stronger one painted white sleeves blue)
+  const rimL = new THREE.DirectionalLight(0xe6eaf2, RIM_L);
   rimL.position.set(-3, 2.4, -2.6);
   scene.add(rimL);
   const rimR = new THREE.DirectionalLight(0xffc896, RIM_R);

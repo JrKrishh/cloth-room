@@ -167,7 +167,18 @@ export const PRODUCTS = {
 const ASSETS = new URL('./assets/', import.meta.url);
 const GARMENTS = new URL('garments/', ASSETS);
 
-const getJSON = (url) => fetch(url).then((r) => {
+// GitHub Pages now and then answers 503 (a live check on 11 Dec lost a garment to one), and a connection
+// can drop: one more try after a moment before a file is given up
+async function fetchRetry(url) {
+  try {
+    const r = await fetch(url);
+    if (r.status < 500 && r.status !== 429) return r;
+  } catch (e) { /* (the connection failed: try again) */ }
+  await new Promise((res) => setTimeout(res, 800));
+  return fetch(url);
+}
+
+const getJSON = (url) => fetchRetry(url).then((r) => {
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   return r.json();
 });
@@ -190,7 +201,7 @@ const BITMAPS = typeof createImageBitmap === 'function' && !(SAFARI && SAFARI < 
 async function loadTexture(url) {
   let t;
   if (BITMAPS) {
-    const res = await fetch(url);
+    const res = await fetchRetry(url);
     if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
     const bmp = await createImageBitmap(await res.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     t = new THREE.Texture(bmp);
